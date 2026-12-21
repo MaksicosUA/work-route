@@ -231,9 +231,9 @@ export default function App() {
           рабочий маршрут<span className="branddot">↗</span>
         </a>
         <div className="workspace">
-          <span className="avatar">М</span>
+          <span className="avatar">Р</span>
           <div>
-            <b>Пространство владельца</b>
+            <b>Рабочее пространство</b>
             <small>Личный поиск работы</small>
           </div>
           <span className="online" />
@@ -548,7 +548,6 @@ export default function App() {
         </section>
         <footer>
           <span>Меньше хаоса. Больше осмысленных шагов.</span>
-          <span>Рабочий маршрут / Владелец</span>
         </footer>
       </main>
       {msg && (
@@ -932,7 +931,7 @@ export default function App() {
                 <X />
               </button>
             </div>
-            <p>Владелец · работа из своей страны</p>
+            <p>Работа из своей страны</p>
             <div className="nextbox">
               <b>Предпочтения</b>
               <p>
