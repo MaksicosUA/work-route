@@ -58,13 +58,13 @@ fn write_backup(dir: &std::path::Path, data: &[Value]) -> Result<String, String>
 }
 #[tauri::command]
 fn open_source(url: String) -> Result<(), String> {
-    let parsed = url::Url::parse(&url).map_err(|_| "Некорректная ссылка")?;
+    let parsed = url::Url::parse(&url).map_err(|_| "Invalid link")?;
     if !["https", "http"].contains(&parsed.scheme())
         || parsed.host_str().is_none()
         || !parsed.username().is_empty()
         || parsed.password().is_some()
     {
-        return Err("Разрешены только ссылки http/https без паролей".into());
+        return Err("Only http/https links without passwords are allowed".into());
     }
     std::process::Command::new("xdg-open")
         .arg(parsed.as_str())
@@ -88,7 +88,7 @@ fn main() {
             open_source
         ])
         .run(tauri::generate_context!())
-        .expect("Не удалось запустить Рабочий маршрут");
+        .expect("Could not start Work Route");
 }
 #[cfg(test)]
 mod tests {

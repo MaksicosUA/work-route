@@ -1,3 +1,4 @@
+import { t, lv, type Key, type Lang } from "./i18n";
 export type P = { id: string; [key: string]: string };
 export const statuses = [
   "Новые",
@@ -10,34 +11,42 @@ export const statuses = [
   "Отказ",
   "Оплачиваемая работа",
 ];
-export const fields: Record<string, string> = {
-  company: "Компания или заказчик",
-  title: "Должность или задача",
-  url: "Ссылка",
-  published: "Дата публикации",
-  kind: "Вакансия или проект",
-  format: "Формат работы",
-  country: "Страна / география",
-  language: "Рабочий язык",
-  spoken: "Обязательный разговорный английский",
-  requirements: "Требования / текст объявления",
-  salary: "Зарплата или бюджет",
-  status: "Статус",
-  next: "Следующий шаг",
-  due: "Дата следующего шага",
-  risks: "Риски",
-  notes: "Заметки",
-  verdict: "Ручная корректировка вывода",
+// Card fields in form order; labels live in i18n.ts (fieldName).
+export const fieldKeys = [
+  "company",
+  "title",
+  "url",
+  "published",
+  "kind",
+  "format",
+  "country",
+  "language",
+  "spoken",
+  "requirements",
+  "salary",
+  "status",
+  "next",
+  "due",
+  "risks",
+  "notes",
+  "verdict",
+];
+const skills: [string, RegExp][] = [
+  ["skillPython", /python|питон|пітон/i],
+  ["skillFastapi", /fastapi/i],
+  ["skillRag", /\brag\b|retrieval|qdrant/i],
+  ["skillLlm", /llm|openai|языков.*модел|мовн.*модел/i],
+  ["skillN8n", /n8n/i],
+  ["skillEval", /evaluat|hit@|оценк.*качеств|оцінк.*якост|rerank|bm25/i],
+  ["skillData", /json|pandas|структур|парсинг|scrap|etl/i],
+];
+// Skill names that are the same in every language.
+const plainSkills: Record<string, string> = {
+  skillPython: "Python",
+  skillFastapi: "FastAPI",
+  skillRag: "RAG",
+  skillN8n: "n8n",
 };
-const skills = [
-  ["Python", /python|питон/i],
-  ["FastAPI", /fastapi/i],
-  ["RAG", /\brag\b|retrieval|qdrant/i],
-  ["LLM-пайплайны", /llm|openai|языков.*модел/i],
-  ["n8n", /n8n/i],
-  ["Оценка качества поиска", /evaluat|hit@|оценк.*качеств|rerank|bm25/i],
-  ["Структурированные данные", /json|pandas|структур|парсинг|scrap|etl/i],
-] as const;
 // Russian or Ukrainian, in Russian, Ukrainian or English spelling.
 // The agent runner writes Ukrainian names ("Українська"), older cards use Russian ones.
 const nativeLanguage =
@@ -55,31 +64,30 @@ export function parsePrefs(saved: string | null): Prefs {
 }
 const okLanguage = (lang: string, prefs: Prefs) =>
   nativeLanguage.test(lang) || (prefs.english && english.test(lang));
-export function assess(p: P, prefs: Prefs = defaultPrefs) {
+// Countries that do not limit work from the user's country (Russian, Ukrainian, English).
+const openCountry =
+  /любой|будь-як|без огранич|без обмеж|worldwide|anywhere|весь мир|весь світ/i;
+export function assess(p: P, prefs: Prefs = defaultPrefs, lang: Lang = "uk") {
   const matches = skills
     .filter(([, r]) => r.test(p.requirements || ""))
-    .map(([n]) => n);
+    .map(([k]) => plainSkills[k] ?? t(lang, k as Key));
   const barriers = [];
   if (
     p.format &&
     p.format !== "не указано" &&
     !/полностью remote/i.test(p.format)
   )
-    barriers.push("Формат требует проверки: " + p.format);
+    barriers.push(t(lang, "barrierFormat", { v: lv(lang, p.format) }));
   if (p.spoken === "Да" && !prefs.english)
-    barriers.push("Обязательный разговорный английский");
+    barriers.push(t(lang, "barrierSpoken"));
   if (
     p.language &&
     !okLanguage(p.language, prefs) &&
     p.language !== "не указано"
   )
-    barriers.push("Рабочий язык: " + p.language);
-  if (
-    p.country &&
-    !/любой|без огранич|worldwide|весь мир/i.test(p.country) &&
-    p.country !== "не указано"
-  )
-    barriers.push("Проверить доступность из своей страны");
+    barriers.push(t(lang, "barrierLanguage", { v: p.language }));
+  if (p.country && !openCountry.test(p.country) && p.country !== "не указано")
+    barriers.push(t(lang, "barrierCountry"));
   const missing = [
     "format",
     "language",
@@ -101,20 +109,22 @@ export function assess(p: P, prefs: Prefs = defaultPrefs) {
       ? "Подходит"
       : "Нужно проверить";
   const questions = [
-    ...(!p.requirements ? ["Каковы задачи и обязательные требования?"] : []),
-    ...missing.map(
-      (k) =>
-        ({
-          format: "Работа полностью удалённая?",
-          language: prefs.english
-            ? "Какой рабочий язык?"
-            : "Какой язык используется в работе?",
-          salary: "Какой бюджет и порядок оплаты?",
-          country: "Можно работать из моей страны?",
-          spoken: "Обязателен ли разговорный английский?",
-        })[k],
+    ...(!p.requirements ? [t(lang, "qTasks")] : []),
+    ...missing.map((k) =>
+      t(
+        lang,
+        (
+          {
+            format: "qFormat",
+            language: prefs.english ? "qLanguageAny" : "qLanguageNative",
+            salary: "qSalary",
+            country: "qCountry",
+            spoken: "qSpoken",
+          } as Record<string, Key>
+        )[k],
+      ),
     ),
-    ...barriers.map((b) => "Уточнить: " + b),
+    ...barriers.map((b) => t(lang, "clarify", { v: b })),
   ];
   return {
     matches,
@@ -125,8 +135,8 @@ export function assess(p: P, prefs: Prefs = defaultPrefs) {
     questions,
     next:
       barriers.length || missing.length
-        ? "Уточнить условия у заказчика"
-        : "Подготовить адресный отклик",
+        ? t(lang, "nextClarify")
+        : t(lang, "nextApply"),
   };
 }
 export const zoomSteps = [0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];

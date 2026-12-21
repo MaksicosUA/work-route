@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import {
   assess,
-  fields,
+  fieldKeys,
   statuses,
   parseZoom,
   nextZoom,
@@ -31,62 +31,86 @@ import {
   type P,
   type Prefs,
 } from "./model";
-const demos: P[] = [
-  {
-    id: "demo1",
-    company: "Пример · AI-продукт",
-    title: "AI Automation Engineer",
-    kind: "Вакансия",
-    format: "Полностью remote",
-    country: "Без ограничений",
-    language: "Русский",
-    spoken: "Нет",
-    requirements:
-      "Python, FastAPI, n8n, LLM, JSON. Автоматизация внутренних процессов.",
-    salary: "не указано",
-    status: "Подходит",
-    next: "Уточнить бюджет и подготовить отклик",
-    due: "",
-    url: "",
-  },
-  {
-    id: "demo2",
-    company: "Пример · Фриланс-проект",
-    title: "RAG-поиск по базе знаний",
-    kind: "Проект",
-    format: "Полностью remote",
-    country: "Весь мир",
-    language: "Украинский",
-    spoken: "Нет",
-    requirements:
-      "Python, FastAPI, RAG, Qdrant, BM25, rerank, evaluation, JSON",
-    salary: "не указано",
-    status: "Нужно подать заявку",
-    next: "Уточнить объём базы и критерии приёмки",
-    url: "",
-  },
-  {
-    id: "demo3",
-    company: "Пример · Исследовательская команда",
-    title: "LLM Evaluation Specialist",
-    kind: "Вакансия",
-    format: "Полностью remote",
-    country: "ЕС",
-    language: "Английский",
-    spoken: "Да",
-    requirements: "Python, LLM evaluation, анализ структурированных данных",
-    salary: "не указано",
-    status: "Нужно проверить",
-    next: "Проверить язык и географию найма",
-    url: "",
-  },
-];
+import {
+  t as translate,
+  lv as valueLabel,
+  fieldName,
+  langs,
+  parseLang,
+  type Key,
+  type Lang,
+} from "./i18n";
+// Sample cards. Stored values (kind, format, status, spoken, "не указано")
+// stay canonical; only the free text follows the interface language.
+function demoCards(lang: Lang): P[] {
+  const uk = lang === "uk";
+  return [
+    {
+      id: "demo1",
+      company: uk ? "Приклад · AI-продукт" : "Sample · AI product",
+      title: "AI Automation Engineer",
+      kind: "Вакансия",
+      format: "Полностью remote",
+      country: uk ? "Без обмежень" : "Worldwide",
+      language: uk ? "Українська" : "Ukrainian",
+      spoken: "Нет",
+      requirements: uk
+        ? "Python, FastAPI, n8n, LLM, JSON. Автоматизація внутрішніх процесів."
+        : "Python, FastAPI, n8n, LLM, JSON. Internal process automation.",
+      salary: "не указано",
+      status: "Подходит",
+      next: uk
+        ? "Уточнити бюджет і підготувати відгук"
+        : "Clarify the budget and prepare an application",
+      due: "",
+      url: "",
+    },
+    {
+      id: "demo2",
+      company: uk ? "Приклад · Фриланс-проєкт" : "Sample · Freelance project",
+      title: uk ? "RAG-пошук у базі знань" : "RAG search over a knowledge base",
+      kind: "Проект",
+      format: "Полностью remote",
+      country: uk ? "Весь світ" : "Anywhere",
+      language: uk ? "Українська" : "Ukrainian",
+      spoken: "Нет",
+      requirements:
+        "Python, FastAPI, RAG, Qdrant, BM25, rerank, evaluation, JSON",
+      salary: "не указано",
+      status: "Нужно подать заявку",
+      next: uk
+        ? "Уточнити обсяг бази й критерії приймання"
+        : "Clarify the knowledge base size and acceptance criteria",
+      url: "",
+    },
+    {
+      id: "demo3",
+      company: uk ? "Приклад · Дослідницька команда" : "Sample · Research team",
+      title: "LLM Evaluation Specialist",
+      kind: "Вакансия",
+      format: "Полностью remote",
+      country: uk ? "ЄС" : "EU",
+      language: uk ? "Англійська" : "English",
+      spoken: "Да",
+      requirements: uk
+        ? "Python, LLM evaluation, аналіз структурованих даних"
+        : "Python, LLM evaluation, structured data analysis",
+      salary: "не указано",
+      status: "Нужно проверить",
+      next: uk
+        ? "Перевірити мову й географію найму"
+        : "Check the language and hiring regions",
+      url: "",
+    },
+  ];
+}
+const ALL = "all";
 export default function App() {
   const [rows, setRows] = useState<P[]>([]),
     [demo, setDemo] = useState(false),
-    [view, setView] = useState("Все позиции"),
+    [view, setView] = useState(ALL),
     [query, setQuery] = useState(""),
-    [kind, setKind] = useState("Все форматы"),
+    [kind, setKind] = useState(ALL),
     [selected, setSelected] = useState<string[]>([]),
     [edit, setEdit] = useState<P | null>(null),
     [detail, setDetail] = useState<P | null>(null),
@@ -100,17 +124,22 @@ export default function App() {
     [zoom, setZoom] = useState(() => parseZoom(localStorage.getItem("zoom"))),
     [prefs, setPrefs] = useState<Prefs>(() =>
       parsePrefs(localStorage.getItem("prefs")),
+    ),
+    [lang, setLang] = useState<Lang>(() =>
+      parseLang(localStorage.getItem("lang")),
     );
+  const t = (key: Key, vars?: Record<string, string | number>) =>
+    translate(lang, key, vars);
+  const lv = (value: string | undefined) => valueLabel(lang, value);
   const fileInput = useRef<HTMLInputElement>(null);
   // mode "auto" is the silent background refresh: no toast, errors stay quiet
   async function load(mode: "start" | "manual" | "auto" = "start") {
     try {
       const list = await invoke<P[]>("list_positions");
       setRows(list);
-      if (mode === "manual")
-        setMsg("Список обновлён: карточек — " + list.length);
+      if (mode === "manual") setMsg(t("listRefreshed", { n: list.length }));
     } catch (e) {
-      if (mode !== "auto") setMsg("Не удалось открыть базу: " + String(e));
+      if (mode !== "auto") setMsg(t("dbError") + String(e));
     } finally {
       setLoading(false);
     }
@@ -131,11 +160,16 @@ export default function App() {
     localStorage.setItem("prefs", JSON.stringify(prefs));
   }, [prefs]);
   useEffect(() => {
+    localStorage.setItem("lang", lang);
+    document.documentElement.lang = lang;
+    document.title = translate(lang, "appName");
+  }, [lang]);
+  useEffect(() => {
     localStorage.setItem("zoom", String(zoom));
     try {
       getCurrentWebview()
         .setZoom(zoom)
-        .catch((e) => setMsg("Не удалось изменить масштаб: " + String(e)));
+        .catch((e) => setMsg(t("zoomError") + String(e)));
     } catch {
       // outside Tauri (npm run dev in a browser) there is no webview API
     }
@@ -172,16 +206,22 @@ export default function App() {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [busy]);
-  const data = demo ? demos : rows;
+  const data = demo ? demoCards(lang) : rows;
   const shown = data.filter(
     (p) =>
-      (view === "Все позиции" || p.status === view) &&
+      (view === ALL || p.status === view) &&
       (!query ||
         (p.title + " " + p.company + " " + p.requirements)
           .toLowerCase()
           .includes(query.toLowerCase())) &&
-      (kind === "Все форматы" || p.kind === kind),
+      (kind === ALL || p.kind === kind),
   );
+  const draft = (p: P, a: ReturnType<typeof assess>) =>
+    t("draftHello", { title: p.title }) +
+    (a.matches.length
+      ? t("draftExperience", { list: a.matches.join(", ") })
+      : t("draftDefault")) +
+    (a.questions.slice(0, 3).join(" ") || t("draftNextStages"));
   async function save(p: P) {
     setBusy(true);
     try {
@@ -191,9 +231,9 @@ export default function App() {
       setDetail(null);
       setDemo(false);
       setSelected([]);
-      setMsg("Карточка сохранена на компьютере");
+      setMsg(t("saved"));
     } catch (e) {
-      setMsg("Не удалось сохранить: " + String(e));
+      setMsg(t("saveError") + String(e));
     } finally {
       setBusy(false);
     }
@@ -207,16 +247,16 @@ export default function App() {
       setSelected((old) => old.filter((id) => id !== deleteId));
       setDeleteId(null);
       setDetail(null);
-      setMsg("Карточка удалена");
+      setMsg(t("deleted"));
     } catch (e) {
-      setMsg("Удаление не удалось: " + String(e));
+      setMsg(t("deleteError") + String(e));
     } finally {
       setBusy(false);
     }
   }
   async function readImport(file: File) {
     try {
-      if (file.size > 10 * 1024 * 1024) throw Error("Файл больше 10 МБ");
+      if (file.size > 10 * 1024 * 1024) throw Error(t("fileTooBig"));
       const input: unknown = JSON.parse(await file.text());
       if (
         !Array.isArray(input) ||
@@ -231,10 +271,10 @@ export default function App() {
             Object.values(p).every((v) => typeof v === "string"),
         )
       )
-        throw Error("Ожидается JSON-экспорт карточек из Рабочего маршрута");
+        throw Error(t("importFormat"));
       setImportPreview(input);
     } catch (e) {
-      setMsg("Импорт не выполнен: " + String(e));
+      setMsg(t("importError") + String(e));
     }
   }
   async function importData() {
@@ -247,9 +287,9 @@ export default function App() {
       await load();
       setDemo(false);
       setImportPreview(null);
-      setMsg("Добавлено карточек: " + added + ". Совпадающие ID пропущены.");
+      setMsg(t("importDone", { n: added }));
     } catch (e) {
-      setMsg("Импорт не выполнен: " + String(e));
+      setMsg(t("importError") + String(e));
     } finally {
       setBusy(false);
     }
@@ -268,16 +308,16 @@ export default function App() {
   async function exportData() {
     try {
       const path = await invoke<string>("export_backup");
-      setMsg("Резервная копия сохранена: " + path);
+      setMsg(t("backupSaved") + path);
     } catch (e) {
-      setMsg("Экспорт не выполнен: " + String(e));
+      setMsg(t("exportError") + String(e));
     }
   }
   async function openSource(url: string) {
     try {
       await invoke("open_source", { url });
     } catch (e) {
-      setMsg("Не удалось открыть ссылку: " + String(e));
+      setMsg(t("openError") + String(e));
     }
   }
   return (
@@ -287,19 +327,20 @@ export default function App() {
           <span className="logo">
             <Layers3 size={23} />
           </span>
-          рабочий маршрут<span className="branddot">↗</span>
+          {t("brand")}
+          <span className="branddot">↗</span>
         </a>
         <div className="workspace">
-          <span className="avatar">Р</span>
+          <span className="avatar">{lang === "uk" ? "Р" : "W"}</span>
           <div>
-            <b>Рабочее пространство</b>
-            <small>Личный поиск работы</small>
+            <b>{t("workspace")}</b>
+            <small>{t("workspaceSub")}</small>
           </div>
           <span className="online" />
         </div>
-        <div className="navtitle">МОЙ КОНВЕЙЕР</div>
+        <div className="navtitle">{t("navTitle")}</div>
         <nav>
-          {["Все позиции", ...statuses].map((s, i) => (
+          {[ALL, ...statuses].map((s, i) => (
             <button
               key={s}
               className={view === s ? "active" : ""}
@@ -308,9 +349,9 @@ export default function App() {
               <span className={"navicon c" + i}>
                 {["▦", "○", "✓", "◈", "↗", "◷", "◇", "◉", "×", "▣"][i]}
               </span>
-              {s}
+              {s === ALL ? t("allPositions") : lv(s)}
               <em>
-                {s === "Все позиции"
+                {s === ALL
                   ? data.length
                   : data.filter((p) => p.status === s).length}
               </em>
@@ -319,50 +360,63 @@ export default function App() {
         </nav>
         <div className="sidebottom">
           <button onClick={() => setProfile(true)}>
-            <Settings2 size={17} /> Мой профиль и критерии
+            <Settings2 size={17} /> {t("profileButton")}
           </button>
           <div className="zoomctl" title="Ctrl + / Ctrl − / Ctrl 0">
-            Масштаб
+            {t("zoom")}
             <button
-              aria-label="Уменьшить масштаб"
+              aria-label={t("zoomOut")}
               onClick={() => setZoom((z) => nextZoom(z, -1))}
             >
               −
             </button>
-            <button aria-label="Сбросить масштаб" onClick={() => setZoom(1)}>
+            <button aria-label={t("zoomReset")} onClick={() => setZoom(1)}>
               {Math.round(zoom * 100)}%
             </button>
             <button
-              aria-label="Увеличить масштаб"
+              aria-label={t("zoomIn")}
               onClick={() => setZoom((z) => nextZoom(z, 1))}
             >
               +
             </button>
           </div>
+          <div className="zoomctl langctl">
+            {t("language")}
+            {langs.map((l) => (
+              <button
+                key={l}
+                className={lang === l ? "on" : ""}
+                aria-pressed={lang === l}
+                onClick={() => setLang(l)}
+              >
+                {l === "uk" ? "UA" : "EN"}
+              </button>
+            ))}
+          </div>
           <div className="localinfo">
-            <span className="online" /> Работает без подписки{" "}
-            <small>SQLite · данные на компьютере</small>
+            <span className="online" /> {t("localInfo")}{" "}
+            <small>{t("localInfoSub")}</small>
           </div>
         </div>
       </aside>
       <main>
         <header>
           <div className="breadcrumb">
-            Рабочее пространство <ChevronRight size={14} /> Поиск работы
+            {t("workspace")} <ChevronRight size={14} /> {t("breadcrumbJobs")}
           </div>
           <div className="headeractions">
             <button
               className="quiet"
-              title="Перечитать карточки из базы"
+              title={t("refreshTitle")}
               onClick={() => load("manual")}
             >
-              <RefreshCw size={16} /> Обновить
+              <RefreshCw size={16} /> {t("refresh")}
             </button>
             <button
               className="quiet"
               onClick={() => fileInput.current?.click()}
             >
-              Импорт JSON
+              {t("importJson")}
             </button>
             <input
               ref={fileInput}
@@ -376,69 +430,71 @@ export default function App() {
               }}
             />
             <button className="quiet" onClick={exportData}>
-              <Download size={16} /> Резервная копия
+              <Download size={16} /> {t("backup")}
             </button>
           </div>
         </header>
         <section className="heading">
           <div>
-            <div className="eyebrow">ФОКУС НА СЛЕДУЮЩЕМ ШАГЕ</div>
+            <div className="eyebrow">{t("eyebrow")}</div>
             <h1>
-              Твоя следующая работа<span>.</span>
+              {t("heroTitle")}
+              <span>.</span>
             </h1>
-            <p>
-              От первой ссылки до оплачиваемого проекта — всё в одном маршруте.
-            </p>
+            <p>{t("heroSub")}</p>
           </div>
           <button className="primary" onClick={add}>
-            <Plus size={18} /> Добавить позицию
+            <Plus size={18} /> {t("addPosition")}
           </button>
         </section>
         <div className="criteria">
           <span>
-            <span className="online" /> Твои ориентиры
+            <span className="online" /> {t("criteria")}
           </span>
-          <b>Полностью remote</b>
+          <b>{t("fullyRemote")}</b>
           <b>{prefs.english ? "Рабочий язык · EN" : "Рабочий язык"}</b>
-          <b>{prefs.english ? "Созвоны EN — ок" : "Созвоны — уточнять"}</b>
-          <span className="muted">Python · AI · автоматизация</span>
+          <b>{prefs.english ? t("spokenOk") : t("spokenNo")}</b>
+          <span className="muted">{t("focusSkills")}</span>
           <button onClick={() => setProfile(true)}>
-            Профиль <ArrowUpRight size={14} />
+            {t("profileLink")} <ArrowUpRight size={14} />
           </button>
         </div>
         <section className="stats">
-          {[
+          {(
             [
-              "В работе",
-              data.filter(
-                (p) => !["Отказ", "Оплачиваемая работа"].includes(p.status),
-              ).length,
-              "Все возможности в одном месте",
-              <BriefcaseBusiness key="a" />,
-            ],
-            [
-              "Хорошее совпадение",
-              data.filter(
-                (p) =>
-                  p.status === "Подходит" || p.status === "Нужно подать заявку",
-              ).length,
-              "Есть повод сделать следующий шаг",
-              <Sparkles key="b" />,
-            ],
-            [
-              "Ожидаю ответ",
-              data.filter((p) => p.status === "Ожидаю ответ").length,
-              "Поддерживай контакт",
-              <Clock3 key="c" />,
-            ],
-            [
-              "Оплачиваемая работа",
-              data.filter((p) => p.status === "Оплачиваемая работа").length,
-              "Результат твоего маршрута",
-              <Check key="d" />,
-            ],
-          ].map(([label, n, sub, icon], i) => (
-            <div className={"stat stat" + i} key={String(label)}>
+              [
+                t("statInWork"),
+                data.filter(
+                  (p) => !["Отказ", "Оплачиваемая работа"].includes(p.status),
+                ).length,
+                t("statInWorkSub"),
+                <BriefcaseBusiness key="a" />,
+              ],
+              [
+                t("statGood"),
+                data.filter(
+                  (p) =>
+                    p.status === "Подходит" ||
+                    p.status === "Нужно подать заявку",
+                ).length,
+                t("statGoodSub"),
+                <Sparkles key="b" />,
+              ],
+              [
+                t("statWaiting"),
+                data.filter((p) => p.status === "Ожидаю ответ").length,
+                t("statWaitingSub"),
+                <Clock3 key="c" />,
+              ],
+              [
+                t("statPaid"),
+                data.filter((p) => p.status === "Оплачиваемая работа").length,
+                t("statPaidSub"),
+                <Check key="d" />,
+              ],
+            ] as const
+          ).map(([label, n, sub, icon], i) => (
+            <div className={"stat stat" + i} key={i}>
               <div>
                 {label}
                 <span>{icon}</span>
@@ -450,31 +506,30 @@ export default function App() {
         </section>
         <section className="pipeline">
           <div>
-            <b>Как работает отбор</b>
-            <span>Ты контролируешь каждый этап</span>
+            <b>{t("pipelineTitle")}</b>
+            <span>{t("pipelineSub")}</span>
           </div>
-          {[
-            "Сбор",
-            "Фильтрация",
-            "Совпадение",
-            "Сравнение",
-            "Рекомендация",
-            "Следующий шаг",
-          ].map((s, i) => (
+          {(
+            [
+              "stage0",
+              "stage1",
+              "stage2",
+              "stage3",
+              "stage4",
+              "stage5",
+            ] as Key[]
+          ).map((s, i) => (
             <button
               key={s}
               onClick={() => {
                 if (i === 0) add();
                 else if (i === 3) {
                   setCompare(true);
-                } else
-                  setMsg(
-                    "Открой карточку: раздел «Разбор позиции» содержит фильтрацию, совпадения, рекомендацию и следующий шаг.",
-                  );
+                } else setMsg(t("stageHint"));
               }}
             >
               <em>{String(i + 1).padStart(2, "0")}</em>
-              {s}
+              {t(s)}
               {i < 5 && <ChevronRight size={13} />}
             </button>
           ))}
@@ -483,13 +538,10 @@ export default function App() {
           <div className="listheading">
             <div>
               <h2>
-                {view} <span>{shown.length}</span>
+                {view === ALL ? t("allPositions") : lv(view)}{" "}
+                <span>{shown.length}</span>
               </h2>
-              <p>
-                {demo
-                  ? "Учебные примеры — это не действующие предложения"
-                  : "Возможности, которые ты выбираешь осознанно"}
-              </p>
+              <p>{demo ? t("demoNote") : t("listNote")}</p>
             </div>
             <button
               className={demo ? "demobutton on" : "demobutton"}
@@ -498,47 +550,51 @@ export default function App() {
                 setSelected([]);
               }}
             >
-              {demo ? "Выйти из примеров" : "Показать примеры"}
+              {demo ? t("demoExit") : t("demoShow")}
             </button>
           </div>
           <div className="toolbar">
             <label className="search">
               <Search size={17} />
               <input
-                aria-label="Поиск позиций"
-                placeholder="Поиск по компании, роли или навыку"
+                aria-label={t("searchLabel")}
+                placeholder={t("searchPlaceholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
             <select
-              aria-label="Тип позиции"
+              aria-label={t("kindLabel")}
               value={kind}
               onChange={(e) => setKind(e.target.value)}
             >
-              {["Все форматы", "Вакансия", "Проект"].map((x) => (
-                <option key={x}>{x}</option>
+              {[ALL, "Вакансия", "Проект"].map((x) => (
+                <option key={x} value={x}>
+                  {x === ALL ? t("allKinds") : lv(x)}
+                </option>
               ))}
             </select>
             <button className="secondary" onClick={() => setCompare(true)}>
-              <GitCompareArrows size={17} /> Сравнить{" "}
+              <GitCompareArrows size={17} /> {t("compare")}{" "}
               {selected.length > 0 && <b>{selected.length}</b>}
             </button>
           </div>
           {selected.length > 0 && (
             <div className="selection">
-              Выбрано: {selected.length}{" "}
-              <button onClick={() => setSelected([])}>Снять выбор</button>
+              {t("selected", { n: selected.length })}{" "}
+              <button onClick={() => setSelected([])}>
+                {t("clearSelection")}
+              </button>
             </div>
           )}
           <div className="cards">
             {shown.map((p) => {
-              const a = assess(p, prefs);
+              const a = assess(p, prefs, lang);
               return (
                 <article className="card" key={p.id}>
                   <div className="cardtop">
                     <input
-                      aria-label={"Сравнить " + p.title}
+                      aria-label={t("compareItem", { title: p.title })}
                       type="checkbox"
                       checked={selected.includes(p.id)}
                       onChange={(e) =>
@@ -551,8 +607,8 @@ export default function App() {
                     />
                     <span className="companylogo">{p.company?.[0] || "↗"}</span>
                     <span className="company">
-                      {p.company || "не указано"}
-                      <small>{p.kind || "не указано"}</small>
+                      {lv(p.company)}
+                      <small>{lv(p.kind)}</small>
                     </span>
                     <span
                       className={
@@ -564,7 +620,7 @@ export default function App() {
                             : "")
                       }
                     >
-                      {p.status}
+                      {lv(p.status)}
                     </span>
                   </div>
                   <button className="cardtitle" onClick={() => setDetail(p)}>
@@ -572,12 +628,12 @@ export default function App() {
                     <ArrowUpRight size={18} />
                   </button>
                   <div className="metarow">
-                    <span>{p.format || "не указано"}</span>
-                    <span>{p.language || "не указано"}</span>
+                    <span>{lv(p.format)}</span>
+                    <span>{lv(p.language)}</span>
                   </div>
-                  <div className="salary">{p.salary || "не указано"}</div>
+                  <div className="salary">{lv(p.salary)}</div>
                   <div className="match">
-                    <span>Совпадение навыков и условий</span>
+                    <span>{t("matchLabel")}</span>
                     <b>{a.score}%</b>
                     <div>
                       <i style={{ width: a.score + "%" }} />
@@ -587,7 +643,7 @@ export default function App() {
                     {a.matches.length ? (
                       a.matches.slice(0, 4).map((s) => <span key={s}>{s}</span>)
                     ) : (
-                      <span>Нужны требования для оценки</span>
+                      <span>{t("needRequirements")}</span>
                     )}
                   </div>
                   <div className="cardnext">
@@ -595,14 +651,16 @@ export default function App() {
                       <ArrowRight size={17} />
                     </span>
                     <div>
-                      <small>СЛЕДУЮЩИЙ ШАГ {p.due && " · " + p.due}</small>
+                      <small>
+                        {t("nextStepCaps")} {p.due && " · " + p.due}
+                      </small>
                       <p>{p.next || a.next}</p>
                     </div>
                   </div>
                   <div className="cardfooter">
-                    <span>{p.published || "не указано"}</span>
+                    <span>{lv(p.published)}</span>
                     <button onClick={() => setDetail(p)}>
-                      Разобрать позицию <ChevronRight size={14} />
+                      {t("reviewPosition")} <ChevronRight size={14} />
                     </button>
                   </div>
                 </article>
@@ -614,30 +672,26 @@ export default function App() {
               <span>
                 <BriefcaseBusiness size={30} />
               </span>
-              <h3>
-                {loading
-                  ? "Загружаем твой маршрут…"
-                  : "Здесь начинается следующий шаг"}
-              </h3>
+              <h3>{loading ? t("loading") : t("emptyTitle")}</h3>
               <p>
-                Добавь ссылку и описание вакансии или создай карточку вручную.
+                {t("emptyText1")}
                 <br />
-                Приложение поможет сопоставить требования с твоим опытом.
+                {t("emptyText2")}
               </p>
               <button className="primary" onClick={add}>
-                <Plus size={17} /> Первая позиция
+                <Plus size={17} /> {t("firstPosition")}
               </button>
             </div>
           )}
         </section>
         <footer>
-          <span>Меньше хаоса. Больше осмысленных шагов.</span>
+          <span>{t("footer")}</span>
         </footer>
       </main>
       {msg && (
         <div role="status" className="toast">
           {msg}
-          <button aria-label="Закрыть уведомление" onClick={() => setMsg("")}>
+          <button aria-label={t("closeToast")} onClick={() => setMsg("")}>
             <X size={16} />
           </button>
         </div>
@@ -647,22 +701,18 @@ export default function App() {
           <section role="dialog" aria-modal="true" className="modal wide">
             <div className="modalhead">
               <div>
-                <small>СБОР → ОТБОР → СЛЕДУЮЩИЙ ШАГ</small>
+                <small>{t("editCaps")}</small>
                 <h2>
                   {rows.some((p) => p.id === edit.id)
-                    ? "Редактировать позицию"
-                    : "Новая возможность"}
+                    ? t("editTitle")
+                    : t("newTitle")}
                 </h2>
               </div>
-              <button aria-label="Закрыть" onClick={() => setEdit(null)}>
+              <button aria-label={t("close")} onClick={() => setEdit(null)}>
                 <X />
               </button>
             </div>
-            <p className="hint">
-              Вставь ссылку и текст объявления. Разбор работает по ключевым
-              словам и указанным условиям; содержимое ссылки автоматически не
-              загружается.
-            </p>
+            <p className="hint">{t("editHint")}</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -670,7 +720,7 @@ export default function App() {
               }}
             >
               <div className="formgrid">
-                {Object.entries(fields).map(([k, label]) => (
+                {fieldKeys.map((k) => (
                   <label
                     className={
                       [
@@ -685,7 +735,7 @@ export default function App() {
                     }
                     key={k}
                   >
-                    {label}
+                    {fieldName(lang, k)}
                     {["status", "format", "kind", "spoken"].includes(k) ? (
                       <select
                         value={edit[k] || ""}
@@ -706,7 +756,9 @@ export default function App() {
                               ? ["Вакансия", "Проект"]
                               : ["не указано", "Нет", "Да"]
                         ).map((s) => (
-                          <option key={s}>{s}</option>
+                          <option key={s} value={s}>
+                            {lv(s)}
+                          </option>
                         ))}
                       </select>
                     ) : ["requirements", "risks", "notes", "verdict"].includes(
@@ -715,7 +767,7 @@ export default function App() {
                       <textarea
                         rows={k === "requirements" ? 5 : 2}
                         value={edit[k] || ""}
-                        placeholder="не указано"
+                        placeholder={lv("")}
                         onChange={(e) =>
                           setEdit({ ...edit, [k]: e.target.value })
                         }
@@ -731,7 +783,7 @@ export default function App() {
                               : "text"
                         }
                         value={edit[k] || ""}
-                        placeholder={k === "url" ? "https://…" : "не указано"}
+                        placeholder={k === "url" ? "https://…" : lv("")}
                         onChange={(e) =>
                           setEdit({ ...edit, [k]: e.target.value })
                         }
@@ -745,21 +797,19 @@ export default function App() {
                   type="button"
                   className="secondary"
                   onClick={() => {
-                    const a = assess(edit, prefs);
+                    const a = assess(edit, prefs, lang);
                     setEdit({
                       ...edit,
                       status: a.fit,
                       next: edit.next || a.next,
                     });
-                    setMsg(
-                      "Рекомендация рассчитана по указанным полям. Статус можно изменить вручную.",
-                    );
+                    setMsg(t("applyFitDone"));
                   }}
                 >
-                  <Sparkles size={17} /> Применить первичный отбор
+                  <Sparkles size={17} /> {t("applyFit")}
                 </button>
                 <button disabled={busy} className="primary">
-                  {busy ? "Сохраняем…" : "Сохранить карточку"}
+                  {busy ? t("saving") : t("saveCard")}
                 </button>
               </div>
             </form>
@@ -768,116 +818,83 @@ export default function App() {
       )}
       {detail &&
         (() => {
-          const a = assess(detail, prefs);
+          const a = assess(detail, prefs, lang);
           return (
             <div className="overlay">
               <section role="dialog" aria-modal="true" className="modal">
                 <div className="modalhead">
                   <div>
-                    <small>{detail.company || "не указано"}</small>
+                    <small>{lv(detail.company)}</small>
                     <h2>{detail.title}</h2>
                   </div>
-                  <button aria-label="Закрыть" onClick={() => setDetail(null)}>
+                  <button
+                    aria-label={t("close")}
+                    onClick={() => setDetail(null)}
+                  >
                     <X />
                   </button>
                 </div>
                 <div className="analysisbanner">
                   <Sparkles />
                   <div>
-                    <b>{detail.verdict || a.fit}</b>
+                    <b>{detail.verdict || lv(a.fit)}</b>
                     <p>
                       {a.matches.length
-                        ? "В твоём опыте есть совпадения: " +
-                          a.matches.join(", ") +
-                          "."
-                        : "В описании недостаточно подтверждённых совпадений."}{" "}
+                        ? t("matchesIn", { list: a.matches.join(", ") })
+                        : t("noMatchesIn")}{" "}
                       {a.barriers.length
-                        ? "Условия требуют уточнения."
-                        : "Подтверди условия и обязательные требования."}
+                        ? t("conditionsCheck")
+                        : t("conditionsConfirm")}
                     </p>
                   </div>
                 </div>
-                <small className="hint">
-                  Оценка по правилам и ключевым словам, не AI-проверка. Процент
-                  — ориентир, а не вероятность найма.
-                </small>
-                <h3>Почему подходит</h3>
+                <small className="hint">{t("ruleNote")}</small>
+                <h3>{t("whyFits")}</h3>
                 <p>
-                  {a.matches.length
-                    ? a.matches.join(" · ")
-                    : "Совпадения не найдены — добавь текст объявления."}
+                  {a.matches.length ? a.matches.join(" · ") : t("noMatchesAdd")}
                 </p>
-                <h3>Барьеры и риски</h3>
+                <h3>{t("barriersTitle")}</h3>
                 <p>
                   {[
                     ...a.barriers,
-                    ...(a.missing.length ? ["Часть условий не указана"] : []),
+                    ...(a.missing.length ? [t("someMissing")] : []),
                     detail.risks,
                   ]
                     .filter(Boolean)
-                    .join(" · ") || "Явных барьеров в заполненных полях нет."}
+                    .join(" · ") || t("noBarriers")}
                 </p>
-                <h3>Вопросы заказчику</h3>
+                <h3>{t("questionsTitle")}</h3>
                 <ul>
-                  {[
-                    ...a.questions,
-                    "Каковы критерии приёмки и сроки оплаты?",
-                  ].map((q) => (
+                  {[...a.questions, t("qAcceptance")].map((q) => (
                     <li key={q}>{q}</li>
                   ))}
                 </ul>
                 <div className="nextbox">
-                  <small>РЕКОМЕНДУЕМЫЙ СЛЕДУЮЩИЙ ШАГ</small>
+                  <small>{t("recommendedNext")}</small>
                   <p>{detail.next || a.next}</p>
                 </div>
-                <h3>Черновик первого сообщения</h3>
-                <textarea
-                  className="draft"
-                  readOnly
-                  value={
-                    "Здравствуйте! Интересует " +
-                    detail.title +
-                    ". " +
-                    (a.matches.length
-                      ? "У меня есть практический опыт: " +
-                        a.matches.join(", ") +
-                        ". "
-                      : "Работаю с Python, FastAPI и LLM-пайплайнами. ") +
-                    (a.questions.slice(0, 3).join(" ") ||
-                      "Подскажите, каковы ближайшие этапы отбора?")
-                  }
-                />
+                <h3>{t("draftTitle")}</h3>
+                <textarea className="draft" readOnly value={draft(detail, a)} />
                 <button
                   className="secondary"
                   onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(
-                        "Здравствуйте! Интересует " +
-                          detail.title +
-                          ". " +
-                          (a.matches.length
-                            ? "У меня есть практический опыт: " +
-                              a.matches.join(", ") +
-                              ". "
-                            : "Работаю с Python, FastAPI и LLM-пайплайнами. ") +
-                          (a.questions.slice(0, 3).join(" ") ||
-                            "Подскажите, каковы ближайшие этапы отбора?"),
-                      );
-                      setMsg("Сообщение скопировано");
+                      await navigator.clipboard.writeText(draft(detail, a));
+                      setMsg(t("copied"));
                     } catch {
-                      setMsg("Выдели и скопируй текст вручную");
+                      setMsg(t("copyManual"));
                     }
                   }}
                 >
-                  Скопировать сообщение
+                  {t("copyMessage")}
                 </button>
-                <h3>Данные позиции</h3>
+                <h3>{t("positionData")}</h3>
                 <dl>
-                  {Object.entries(fields)
-                    .filter(([k]) => !["verdict"].includes(k))
-                    .map(([k, label]) => (
+                  {fieldKeys
+                    .filter((k) => !["verdict"].includes(k))
+                    .map((k) => (
                       <div key={k}>
-                        <dt>{label}</dt>
+                        <dt>{fieldName(lang, k)}</dt>
                         <dd>
                           {k === "url" &&
                           /^https?:\/\//.test(detail[k] || "") ? (
@@ -885,10 +902,10 @@ export default function App() {
                               className="textlink"
                               onClick={() => openSource(detail[k])}
                             >
-                              Открыть источник ↗
+                              {t("openSource")}
                             </button>
                           ) : (
-                            detail[k] || "не указано"
+                            lv(detail[k])
                           )}
                         </dd>
                       </div>
@@ -905,14 +922,14 @@ export default function App() {
                       setDetail(null);
                     }}
                   >
-                    Редактировать {demo ? "и сохранить себе" : ""}
+                    {demo ? t("editAndSave") : t("editButton")}
                   </button>
                   {!demo && (
                     <button
                       className="danger"
                       onClick={() => setDeleteId(detail.id)}
                     >
-                      <Trash2 size={16} /> Удалить
+                      <Trash2 size={16} /> {t("delete")}
                     </button>
                   )}
                 </div>
@@ -925,25 +942,22 @@ export default function App() {
           <section role="dialog" aria-modal="true" className="modal wide">
             <div className="modalhead">
               <div>
-                <small>ВЫБОР СЛЕДУЮЩЕГО ШАГА</small>
-                <h2>Сравнение вариантов</h2>
+                <small>{t("compareCaps")}</small>
+                <h2>{t("compareTitle")}</h2>
               </div>
-              <button aria-label="Закрыть" onClick={() => setCompare(false)}>
+              <button aria-label={t("close")} onClick={() => setCompare(false)}>
                 <X />
               </button>
             </div>
             {selected.length < 2 ? (
-              <p>
-                Отметь галочками минимум две карточки, чтобы сравнить условия и
-                совпадения.
-              </p>
+              <p>{t("compareNeedTwo")}</p>
             ) : (
               <>
                 <div className="tablewrap">
                   <table>
                     <thead>
                       <tr>
-                        <th>Критерий</th>
+                        <th>{t("criterion")}</th>
                         {data
                           .filter((p) => selected.includes(p.id))
                           .map((p) => (
@@ -968,19 +982,23 @@ export default function App() {
                       ].map((k) => (
                         <tr key={k}>
                           <th>
-                            {fields[k] ||
-                              (k === "score" ? "Совпадение" : "Навыки")}
+                            {k === "score"
+                              ? t("scoreRow")
+                              : k === "skills"
+                                ? t("skillsRow")
+                                : fieldName(lang, k)}
                           </th>
                           {data
                             .filter((p) => selected.includes(p.id))
                             .map((p) => (
                               <td key={p.id}>
                                 {k === "score"
-                                  ? assess(p, prefs).score + "%"
+                                  ? assess(p, prefs, lang).score + "%"
                                   : k === "skills"
-                                    ? assess(p, prefs).matches.join(", ") ||
-                                      "не указано"
-                                    : p[k] || "не указано"}
+                                    ? assess(p, prefs, lang).matches.join(
+                                        ", ",
+                                      ) || lv("")
+                                    : lv(p[k])}
                               </td>
                             ))}
                         </tr>
@@ -989,18 +1007,18 @@ export default function App() {
                   </table>
                 </div>
                 <div className="nextbox">
-                  <b>Приоритет для изучения</b>
+                  <b>{t("priority")}</b>
                   <p>
                     {
                       [...data]
                         .filter((p) => selected.includes(p.id))
                         .sort(
                           (a, b) =>
-                            assess(b, prefs).score - assess(a, prefs).score,
+                            assess(b, prefs, lang).score -
+                            assess(a, prefs, lang).score,
                         )[0]?.title
                     }{" "}
-                    — больше всего совпадений по заполненным данным. Сначала
-                    проверь барьеры, оплату и доступность из своей страны.
+                    {t("priorityText")}
                   </p>
                 </div>
               </>
@@ -1012,19 +1030,17 @@ export default function App() {
         <div className="overlay">
           <section role="dialog" aria-modal="true" className="modal">
             <div className="modalhead">
-              <h2>Твой профиль отбора</h2>
-              <button aria-label="Закрыть" onClick={() => setProfile(false)}>
+              <h2>{t("profileTitle")}</h2>
+              <button aria-label={t("close")} onClick={() => setProfile(false)}>
                 <X />
               </button>
             </div>
-            <p>Работа из своей страны</p>
+            <p>{t("workFrom")}</p>
             <div className="nextbox">
-              <b>Предпочтения</b>
+              <b>{t("preferences")}</b>
               <p>
-                Полностью удалённая работа.{" "}
-                {prefs.english
-                  ? "Английский рабочий язык и созвоны на английском подходят."
-                  : "Рабочий язык и созвоны — по условиям карточки."}
+                {t("prefRemote")}{" "}
+                {prefs.english ? t("prefEnglishOn") : t("prefEnglishOff")}
               </p>
               <label className="prefcheck">
                 <input
@@ -1034,24 +1050,14 @@ export default function App() {
                     setPrefs({ ...prefs, english: e.target.checked })
                   }
                 />
-                Владею разговорным английским: английский рабочий язык и созвоны
-                на английском не считаются барьером
+                {t("prefEnglishCheck")}
               </label>
             </div>
-            <h3>Практический опыт</h3>
-            <p>
-              Python, FastAPI, RAG, Qdrant, LLM-пайплайны, n8n, оценка качества
-              поиска, hit@1 / hit@5, регрессионные проверки, классификация и
-              структурирование данных.
-            </p>
-            <h3>Целевые направления</h3>
-            <p>
-              Python Developer
-            </p>
-            <p className="hint">
-              Неизвестные условия всегда требуют проверки. Ты можешь менять
-              статус и вывод в каждой карточке.
-            </p>
+            <h3>{t("experienceTitle")}</h3>
+            <p>{t("experienceText")}</p>
+            <h3>{t("targetsTitle")}</h3>
+            <p>{t("targetsText")}</p>
+            <p className="hint">{t("profileHint")}</p>
           </section>
         </div>
       )}
@@ -1059,33 +1065,27 @@ export default function App() {
         <div className="overlay">
           <section role="dialog" aria-modal="true" className="modal">
             <div className="modalhead">
-              <h2>Перенести карточки</h2>
+              <h2>{t("importTitle")}</h2>
               <button
-                aria-label="Закрыть"
+                aria-label={t("close")}
                 disabled={busy}
                 onClick={() => setImportPreview(null)}
               >
                 <X />
               </button>
             </div>
-            <p>
-              В файле {importPreview.length} карточек. Записи с существующим ID
-              будут пропущены. Текущие данные сохранятся.
-            </p>
-            <p className="hint">
-              Подходит экспорт JSON из сайта и резервная копия настольного
-              приложения.
-            </p>
+            <p>{t("importCount", { n: importPreview.length })}</p>
+            <p className="hint">{t("importHint")}</p>
             <div className="actions">
               <button
                 className="secondary"
                 disabled={busy}
                 onClick={() => setImportPreview(null)}
               >
-                Отмена
+                {t("cancel")}
               </button>
               <button className="primary" disabled={busy} onClick={importData}>
-                {busy ? "Переносим…" : "Добавить карточки"}
+                {busy ? t("importing") : t("importAdd")}
               </button>
             </div>
           </section>
@@ -1094,18 +1094,18 @@ export default function App() {
       {deleteId && (
         <div className="overlay">
           <section role="dialog" aria-modal="true" className="modal">
-            <h2>Удалить карточку?</h2>
-            <p>Удаление можно восстановить из ранее сохранённой JSON-копии.</p>
+            <h2>{t("deleteTitle")}</h2>
+            <p>{t("deleteText")}</p>
             <div className="actions">
               <button
                 className="secondary"
                 disabled={busy}
                 onClick={() => setDeleteId(null)}
               >
-                Отмена
+                {t("cancel")}
               </button>
               <button className="danger" disabled={busy} onClick={remove}>
-                Удалить
+                {t("delete")}
               </button>
             </div>
           </section>

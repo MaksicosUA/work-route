@@ -1167,6 +1167,11 @@ nav em {
   border-radius: 6px;
   font-size: 12px;
 }
+.langctl button.on {
+  background: #264c42;
+  border-color: #44866d;
+  color: #9ce9cb;
+}
 .localinfo {
   border-color: var(--line);
   color: #a2b9c8;

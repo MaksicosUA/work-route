@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Рабочий маршрут
-Name[en]=Work Route
-Comment=Личный поиск удалённой работы и проектов
+Name=Work Route
+Name[uk]=Робочий маршрут
+Comment=Personal search for remote jobs and projects
+Comment[uk]=Особистий пошук віддаленої роботи й проєктів
 Exec={{exec}}
 Icon={{icon}}
 Terminal=false

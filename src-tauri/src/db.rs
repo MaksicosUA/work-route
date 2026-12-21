@@ -14,22 +14,22 @@ pub fn open(path: &Path) -> Result<Connection, String> {
     Ok(conn)
 }
 pub fn validate(p: &Value) -> Result<&str, String> {
-    let obj = p.as_object().ok_or("Карточка должна быть объектом")?;
+    let obj = p.as_object().ok_or("A card must be a JSON object")?;
     if obj.values().any(|v| !v.is_string()) {
-        return Err("Поля карточки должны быть строками".into());
+        return Err("All card fields must be strings".into());
     }
     let id = p["id"]
         .as_str()
         .filter(|s| !s.is_empty() && s.len() <= 128)
-        .ok_or("Некорректный ID")?;
+        .ok_or("Invalid ID")?;
     if p["title"]
         .as_str()
         .is_none_or(|s| s.trim().is_empty() || s.len() > 2000)
     {
-        return Err("Укажите название (до 2000 символов)".into());
+        return Err("A title is required (up to 2000 characters)".into());
     }
     if p.to_string().len() > 60000 {
-        return Err("Карточка слишком большая (максимум 60 КБ)".into());
+        return Err("The card is too large (60 KB at most)".into());
     }
     Ok(id)
 }
@@ -56,12 +56,12 @@ pub fn delete(conn: &Connection, id: &str) -> Result<(), String> {
 }
 pub fn import(conn: &mut Connection, json: &str) -> Result<usize, String> {
     if json.len() > 10 * 1024 * 1024 {
-        return Err("Файл больше 10 МБ".into());
+        return Err("The file is larger than 10 MB".into());
     }
     let items: Vec<Value> =
-        serde_json::from_str(json).map_err(|_| "Ожидается JSON-массив карточек")?;
+        serde_json::from_str(json).map_err(|_| "Expected a JSON array of cards")?;
     if items.len() > 10000 {
-        return Err("Слишком много карточек (максимум 10000)".into());
+        return Err("Too many cards (10000 at most)".into());
     }
     for p in &items {
         validate(p)?;
