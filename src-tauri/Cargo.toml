@@ -1,6 +1,6 @@
 [package]
 name = "work-route"
-version = "1.0.0"
+version = "1.1.0"
 description = "Offline job-search workspace"
 authors = ["Work Route"]
 edition = "2021"
