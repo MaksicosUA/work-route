@@ -1548,6 +1548,17 @@ th {
 input[type="checkbox"] {
   accent-color: #65cfa8;
 }
+.prefcheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.prefcheck input {
+  margin-top: 3px;
+}
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid #89e1c5;

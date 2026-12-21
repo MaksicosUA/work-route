@@ -20,7 +20,16 @@ import {
   Link as LinkIcon,
   Settings2,
 } from "lucide-react";
-import { assess, fields, statuses, parseZoom, nextZoom, type P } from "./model";
+import {
+  assess,
+  fields,
+  statuses,
+  parseZoom,
+  nextZoom,
+  parsePrefs,
+  type P,
+  type Prefs,
+} from "./model";
 const demos: P[] = [
   {
     id: "demo1",
@@ -87,7 +96,10 @@ export default function App() {
     [profile, setProfile] = useState(false),
     [importPreview, setImportPreview] = useState<P[] | null>(null),
     [deleteId, setDeleteId] = useState<string | null>(null),
-    [zoom, setZoom] = useState(() => parseZoom(localStorage.getItem("zoom")));
+    [zoom, setZoom] = useState(() => parseZoom(localStorage.getItem("zoom"))),
+    [prefs, setPrefs] = useState<Prefs>(() =>
+      parsePrefs(localStorage.getItem("prefs")),
+    );
   const fileInput = useRef<HTMLInputElement>(null);
   async function load() {
     try {
@@ -101,6 +113,9 @@ export default function App() {
   useEffect(() => {
     load();
   }, []);
+  useEffect(() => {
+    localStorage.setItem("prefs", JSON.stringify(prefs));
+  }, [prefs]);
   useEffect(() => {
     localStorage.setItem("zoom", String(zoom));
     try {
@@ -497,7 +512,7 @@ export default function App() {
           )}
           <div className="cards">
             {shown.map((p) => {
-              const a = assess(p);
+              const a = assess(p, prefs);
               return (
                 <article className="card" key={p.id}>
                   <div className="cardtop">
@@ -709,7 +724,7 @@ export default function App() {
                   type="button"
                   className="secondary"
                   onClick={() => {
-                    const a = assess(edit);
+                    const a = assess(edit, prefs);
                     setEdit({
                       ...edit,
                       status: a.fit,
@@ -732,7 +747,7 @@ export default function App() {
       )}
       {detail &&
         (() => {
-          const a = assess(detail);
+          const a = assess(detail, prefs);
           return (
             <div className="overlay">
               <section role="dialog" aria-modal="true" className="modal">
@@ -940,9 +955,9 @@ export default function App() {
                             .map((p) => (
                               <td key={p.id}>
                                 {k === "score"
-                                  ? assess(p).score + "%"
+                                  ? assess(p, prefs).score + "%"
                                   : k === "skills"
-                                    ? assess(p).matches.join(", ") ||
+                                    ? assess(p, prefs).matches.join(", ") ||
                                       "не указано"
                                     : p[k] || "не указано"}
                               </td>
@@ -958,8 +973,10 @@ export default function App() {
                     {
                       [...data]
                         .filter((p) => selected.includes(p.id))
-                        .sort((a, b) => assess(b).score - assess(a).score)[0]
-                        ?.title
+                        .sort(
+                          (a, b) =>
+                            assess(b, prefs).score - assess(a, prefs).score,
+                        )[0]?.title
                     }{" "}
                     — больше всего совпадений по заполненным данным. Сначала
                     проверь барьеры, оплату и доступность из своей страны.
@@ -983,8 +1000,22 @@ export default function App() {
             <div className="nextbox">
               <b>Предпочтения</b>
               <p>
-                Полностью удалённая работа. Рабочий язык и созвоны — по условиям карточки.
+                Полностью удалённая работа.{" "}
+                {prefs.english
+                  ? "Английский рабочий язык и созвоны на английском подходят."
+                  : "Рабочий язык и созвоны — по условиям карточки."}
               </p>
+              <label className="prefcheck">
+                <input
+                  type="checkbox"
+                  checked={prefs.english}
+                  onChange={(e) =>
+                    setPrefs({ ...prefs, english: e.target.checked })
+                  }
+                />
+                Владею разговорным английским: английский рабочий язык и созвоны
+                на английском не считаются барьером
+              </label>
             </div>
             <h3>Практический опыт</h3>
             <p>

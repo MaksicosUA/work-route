@@ -42,7 +42,20 @@ const skills = [
 // The agent runner writes Ukrainian names ("Українська"), older cards use Russian ones.
 const nativeLanguage =
   /рус|рос|укр|україн|\bru\b|\bua\b|\buk\b|russian|ukrainian/i;
-export function assess(p: P) {
+const english = /англ|english|\ben\b/i;
+// User settings that change the rules. Kept in localStorage, off by default.
+export type Prefs = { english: boolean };
+export const defaultPrefs: Prefs = { english: false };
+export function parsePrefs(saved: string | null): Prefs {
+  try {
+    return { english: JSON.parse(saved ?? "{}")?.english === true };
+  } catch {
+    return defaultPrefs;
+  }
+}
+const okLanguage = (lang: string, prefs: Prefs) =>
+  nativeLanguage.test(lang) || (prefs.english && english.test(lang));
+export function assess(p: P, prefs: Prefs = defaultPrefs) {
   const matches = skills
     .filter(([, r]) => r.test(p.requirements || ""))
     .map(([n]) => n);
@@ -53,10 +66,11 @@ export function assess(p: P) {
     !/полностью remote/i.test(p.format)
   )
     barriers.push("Формат требует проверки: " + p.format);
-  if (p.spoken === "Да") barriers.push("Обязательный разговорный английский");
+  if (p.spoken === "Да" && !prefs.english)
+    barriers.push("Обязательный разговорный английский");
   if (
     p.language &&
-    !nativeLanguage.test(p.language) &&
+    !okLanguage(p.language, prefs) &&
     p.language !== "не указано"
   )
     barriers.push("Рабочий язык: " + p.language);
@@ -66,15 +80,19 @@ export function assess(p: P) {
     p.country !== "не указано"
   )
     barriers.push("Проверить доступность из своей страны");
-  const missing = ["format", "language", "salary", "country", "spoken"].filter(
-    (k) => !p[k] || p[k] === "не указано",
-  );
+  const missing = [
+    "format",
+    "language",
+    "salary",
+    "country",
+    ...(prefs.english ? [] : ["spoken"]),
+  ].filter((k) => !p[k] || p[k] === "не указано");
   const score = Math.min(
     100,
     Math.round(
       (matches.length / 7) * 70 +
         (p.format === "Полностью remote" ? 15 : 0) +
-        (nativeLanguage.test(p.language || "") ? 15 : 0),
+        (okLanguage(p.language || "", prefs) ? 15 : 0),
     ),
   );
   const fit = barriers.length
@@ -88,7 +106,9 @@ export function assess(p: P) {
       (k) =>
         ({
           format: "Работа полностью удалённая?",
-          language: "Какой язык используется в работе?",
+          language: prefs.english
+            ? "Какой рабочий язык?"
+            : "Какой язык используется в работе?",
           salary: "Какой бюджет и порядок оплаты?",
           country: "Можно работать из моей страны?",
           spoken: "Обязателен ли разговорный английский?",

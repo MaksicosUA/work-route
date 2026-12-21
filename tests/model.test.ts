@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, nextZoom, parseZoom } from "../src/model.ts";
+import { assess, nextZoom, parseZoom, parsePrefs } from "../src/model.ts";
 test("unknown conditions are sent for review", () => {
   const a = assess({ id: "1", title: "Python" });
   assert.equal(a.fit, "Нужно проверить");
@@ -70,4 +70,28 @@ test("Ukrainian language names from the agent runner are not a barrier", () => {
   }
   const en = assess({ id: "e", title: "Python", language: "Англійська" });
   assert.ok(en.barriers.includes("Рабочий язык: Англійська"));
+});
+test("spoken English setting removes the English barriers", () => {
+  const card = {
+    id: "en",
+    title: "AI",
+    language: "Англійська",
+    spoken: "Да",
+  };
+  const off = assess(card);
+  assert.ok(off.barriers.includes("Обязательный разговорный английский"));
+  assert.ok(off.barriers.includes("Рабочий язык: Англійська"));
+  const on = assess(card, { english: true });
+  assert.deepEqual(on.barriers, []);
+  assert.equal(on.score, 15);
+  assert.ok(!on.missing.includes("spoken"));
+  assert.ok(!on.questions.includes("Обязателен ли разговорный английский?"));
+  const german = assess({ ...card, language: "Deutsch" }, { english: true });
+  assert.ok(german.barriers.includes("Рабочий язык: Deutsch"));
+});
+test("saved settings default to no spoken English", () => {
+  assert.deepEqual(parsePrefs(null), { english: false });
+  assert.deepEqual(parsePrefs("not json"), { english: false });
+  assert.deepEqual(parsePrefs('{"english":"yes"}'), { english: false });
+  assert.deepEqual(parsePrefs('{"english":true}'), { english: true });
 });
