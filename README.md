@@ -1,95 +1,100 @@
-# Рабочий маршрут (Work Route)
+# Work Route
 
-Настольное приложение для поиска удалённой работы и фриланс-проектов. Tauri 2 + React + SQLite (rusqlite). Тёмный интерфейс, данные хранятся локально, аккаунты и подписки не нужны. Интернет нужен только для того, чтобы открыть источник в обычном браузере.
+A desktop app for a remote job and freelance project search. Tauri 2 + React + SQLite (rusqlite). Dark interface in Ukrainian or English, local data, no accounts or subscriptions. The internet is only needed to open a source link in your regular browser.
 
-Само приложение ничего в интернете не ищет. Это интерфейс и база карточек. Новые вакансии в базу добавляет агент поиска из соседнего проекта, подробнее в разделе [«Работает в связке»](#работает-в-связке).
+The app does not search the web itself. It is the interface and the card database. New job postings are added to the database by a search agent from a companion project, see [Works together with](#works-together-with).
 
-## Возможности
+## Features
 
-- Поля карточки: источник, компания, роль, дата публикации, тип, формат, страна, язык, разговорный английский, требования, бюджет, статус, следующий шаг и его дата, риски, заметки и ручная корректировка вывода.
-- Девять представлений по статусу, поиск и фильтр вакансий/проектов.
-- Оценка по правилам с объяснением: навыки, барьеры, неизвестные условия, вопросы и следующий шаг.
-- Сравнение отмеченных карточек и приоритет по заполненным данным.
-- Черновик отклика и копирование текста. Работодателям ничего не отправляется.
-- Отдельный режим демонстрационных примеров. Пример сохраняется как настоящая запись, только если выбрать «Редактировать и сохранить себе».
-- Импорт JSON и резервная копия в папку загрузок.
-- Масштаб интерфейса от 90 до 200 %: кнопки «Масштаб − 100% +» внизу боковой панели, Ctrl + / Ctrl − / Ctrl 0. Значение сохраняется между запусками.
-- Настройка «Владею разговорным английским» в окне «Мой профиль и критерии». По умолчанию выключена: английский рабочий язык и обязательный разговорный английский считаются барьерами. Если включить, оценка перестаёт их так считать. Выключается той же галочкой, сохраняется между запусками. Настройка меняет только оценку в приложении. Что искать, решает промпт задачи `jobs` в раннере, а он уже принимает вакансии с английским.
+- Card fields: source link, company, role, publication date, type, work format, country, working language, spoken English, requirements, salary or budget, status, next step and its date, risks, notes and a manual verdict override.
+- Nine status views, search, and a job/project filter.
+- Rule-based assessment with an explanation: skills, barriers, unknown conditions, questions for the employer and the next step.
+- Comparison of selected cards and a priority based on the filled data.
+- A draft first message with copy to clipboard. Nothing is ever sent to employers.
+- A separate sample mode. A sample becomes a real record only after “Edit and save as mine”.
+- JSON import and a JSON backup to the Downloads folder.
+- Interface language: Ukrainian (default) or English, switched with **UA | EN** at the bottom of the sidebar.
+- Interface zoom from 90 to 200 %: the “Zoom − 100% +” control at the bottom of the sidebar, or Ctrl + / Ctrl − / Ctrl 0.
+- The **I speak English** setting in “My profile and criteria”. Off by default: English as the working language and mandatory spoken English count as barriers. When it is on, the assessment no longer treats them as barriers. Untick it to go back. The setting changes only the assessment in the app; what the search agent looks for is defined by its own prompt.
+- The card list refreshes by itself: at start, after an import, every minute and when the window gets focus again. The **Refresh** button in the header re-reads the database at once.
 
-Оценка строится по ключевым словам, это не LLM-анализ. Она не подтверждает ни квалификацию, ни достоверность объявления. Приложение не загружает содержимое ссылок: описание вставляется в карточку, условия заполняются вручную. Неизвестные поля показаны как «не указано». Платных AI API в приложении нет.
+Language, zoom and the English setting are kept between launches.
 
-## Работает в связке
+The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
 
-Рабочий маршрут — часть общей системы личного поиска. Каждая часть живёт в своём репозитории:
+## Works together with
 
-| Часть | Репозиторий | Роль |
+Work Route is one part of a personal job search system. Each part lives in its own repository:
+
+| Part | Repository | Role |
 |---|---|---|
-| Рабочий маршрут | этот | Интерфейс и база карточек вакансий и проектов. Статусы, оценка и отклики ведутся здесь. |
-| Agent Feeds (`agent-runner`) | `PK & AMS/agent-runner` | Движок регулярных задач. Ищет в интернете через SeekRelay и локальную языковую модель, отбирает и оформляет найденное. |
-| Knowledge Vault + `knowledge-service` | `PK & AMS/knowledge-service` | База заметок в Markdown. Из неё агент берёт профиль навыков и резюме, туда же пишет технологический радар. |
-| Планировщик (n8n) | отдельный сервер | Раз в 15 минут присылает раннеру тик. Раннер сам решает, какая задача пора, и запускает её. |
+| Work Route | this one | Interface and database of job and project cards. Statuses, assessment and applications are managed here. |
+| Agent Feeds | `agent-runner` | Engine for scheduled agent tasks. Searches the web through SeekRelay with a local language model, selects and formats the results. |
+| Knowledge Vault + `knowledge-service` | `PK-AMS` | Markdown notes. The agent reads the skills profile and the resume from it and writes the technology radar into it. |
+| Scheduler (n8n) | separate server | Sends the runner a tick every 15 minutes. The runner decides which task is due and starts it. |
 
-### Как карточки попадают в приложение
+### How cards get into the app
 
-1. Сервер с n8n присылает раннеру тик. Раннер проверяет расписание задач. Задача `jobs` стоит на будни. Если компьютер был выключен в момент запуска, раннер догоняет пропущенный запуск при первом тике после включения.
-2. Задача `jobs` читает из Vault профиль навыков и резюме и каждый раз заново строит из них поисковые запросы. Когда резюме меняется, меняется и поиск. Личные данные в поисковые запросы не попадают.
-3. Агент ищет вакансии по рынкам в порядке приоритета, открывает страницы отдельных вакансий и отбирает подходящие (уровень, удалённый формат, оплата, язык).
-4. Раннер проверяет каждую карточку по правилам этого приложения, теми же ограничениями, что `validate` в `src-tauri/src/db.rs`. Затем пишет её прямо в базу приложения:
-   - `id` = `af-` + первые 32 символа sha256 от ссылки на вакансию, поэтому одна и та же вакансия не добавится второй раз;
-   - запись идёт через `INSERT OR IGNORE`, так что карточки, которые вы уже правили, не перезаписываются;
-   - статус новой карточки — «Новые»; поля «Следующий шаг», «Дата следующего шага» и «Ручная корректировка вывода» раннер не заполняет, их ведёте вы;
-   - неизвестные условия записываются как «не указано», риски (например, «Зарплата не указана») — в поле «Риски»;
-   - в «Заметках» — почему вакансия подходит, какие навыки совпадают и каких не хватает, источники, а последней строкой `Agent Feeds · дата · идентификатор запуска`.
-5. Приложение само перечитывает базу: при запуске, после импорта, раз в минуту и когда окно снова получает фокус. Новые карточки появляются без перезапуска. Кнопка «Обновить» вверху перечитывает базу сразу.
+1. The n8n server sends the runner a tick. The runner checks the task schedule; the `jobs` task runs on weekdays. If the computer was off at the scheduled time, the runner catches up on the first tick after it is back on.
+2. The `jobs` task reads the skills profile and the resume from the Vault and builds new search queries from them on every run. When the resume changes, the search changes too. Personal data never goes into search queries.
+3. The agent searches job markets in priority order, opens individual job pages and keeps the suitable ones (level, remote format, pay, language).
+4. The runner checks every card against this app's rules, with the same limits as `validate` in `src-tauri/src/db.rs`, and writes it straight into the app database:
+   - `id` = `af-` + the first 32 hex digits of the SHA-256 of the job link, so the same job is never added twice;
+   - rows are added with `INSERT OR IGNORE`, so cards you have already edited are never overwritten;
+   - a new card gets the status “New”; the runner leaves “Next step”, “Next step date” and “Manual verdict override” empty, they are yours;
+   - unknown conditions are stored as “not specified”, risks (for example a missing salary) go to “Risks”;
+   - “Notes” hold why the job fits, matching and missing skills, the sources and a last line `Agent Feeds · date · run id`.
+5. The open app picks up the new cards within a minute, or at once with **Refresh**.
 
-Раннер схему базы не меняет, ничего не удаляет и не обновляет. Схемой и правками владеет приложение. Путь к базе раннер берёт из своего `runner.yaml` (ключ `workroute.db`).
+The runner never changes the database schema and never updates or deletes rows. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
 
-### Другие виды поиска
+#### Stored values are shared keys
 
-- **Технологический радар** (`tech-radar`) работает на том же раннере каждый день, но пишет заметки в Vault (`04_research/agent-feeds/tech-radar/`), а не в это приложение.
-- Новые виды поиска добавляются как задачи раннера. Если их результат — карточки работы или проектов, задача пишет сюда тем же способом (`output.sink: workroute`). Остальные результаты идут в Vault.
-- Раннер выполняет задачи строго по одной: модель одна, и две задачи одновременно не запускаются. Если на один тик приходится несколько задач, они встают в очередь.
+Some card values are stored in their original Russian form: statuses (`Новые`, `Подходит`, …), type (`Вакансия`, `Проект`), format (`Полностью remote`, `Гибрид`, `Офис`), spoken English (`Да`, `Нет`) and `не указано` for unknown values. The app and the runner both use them as keys, and older cards already hold them. The interface shows them translated (see `src/i18n.ts`), but do not change the stored values: existing cards and runner cards would stop matching the statuses and filters.
 
-## Установка
+### Other searches
 
-Пакет собран для Ubuntu 24.04 LTS, x86_64 / amd64. После сборки (раздел «Сборка из исходников») пакет лежит в `src-tauri/target/release/bundle/deb/`. Из корня репозитория выполните:
+- The **technology radar** (`tech-radar`) runs daily on the same runner but writes notes to the Vault (`04_research/agent-feeds/tech-radar/`), not to this app.
+- New kinds of search are added as runner tasks. If the result is job or project cards, the task writes here the same way (`output.sink: workroute`). Other results go to the Vault.
+- The runner runs one task at a time: there is a single model, so two tasks never run at once. Tasks due on the same tick wait in a queue.
+
+## Installation
+
+The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.3.0_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.4.0_amd64.deb"
 ```
 
-Новая версия ставится поверх старой. База и настройки при этом сохраняются.
+A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
 
-Затем найдите «Рабочий маршрут» в меню приложений или выполните `work-route` в терминале. Apt может дополнительно скачать системные библиотеки WebKitGTK. После установки для работы с карточками интернет не нужен.
+## Where the data is
 
-## Где хранятся данные
+Database: `~/.local/share/com.max.workroute/work-route.sqlite3` (or `$XDG_DATA_HOME/com.max.workroute/` when that variable is set). The identifier `com.max.workroute` in `src-tauri/tauri.conf.json` defines this folder. Do not change it: the app would stop seeing the existing database while the runner kept writing to the old one.
 
-База: `~/.local/share/com.max.workroute/work-route.sqlite3` (или `$XDG_DATA_HOME/com.max.workroute/`, если эта переменная задана). Идентификатор `com.max.workroute` в `src-tauri/tauri.conf.json` задаёт эту папку. Не меняйте его: приложение перестанет видеть существующую базу, а раннер продолжит писать в старую.
+SQLite runs in WAL mode, so do not copy only the main database file while the app is running. Use the **Backup** button, which saves a consistent JSON file to the Downloads folder, or copy the database with the SQLite backup API.
 
-SQLite работает в режиме WAL, поэтому при запущенном приложении нельзя копировать только основной файл базы. Для переноса есть кнопка «Резервная копия», она сохраняет согласованный JSON в папку загрузок. Можно также сделать копию через SQLite backup API.
+A deleted card cannot be restored without a backup. `sudo apt remove work-route` does not remove the user database. Make backups regularly.
 
-Удалённую карточку без резервной копии не вернуть. `sudo apt remove work-route` пользовательскую базу не удаляет. Регулярно сохраняйте копии.
+## Importing cards
 
-## Перенос из сайта
+1. Click **Import JSON** and choose a file: an export from the earlier Work Route website, an app backup, or cards in the runner format.
+2. Confirm. Cards with an existing ID are skipped; current records are never overwritten.
 
-1. Откройте сайт «Рабочий маршрут» и нажмите «Экспорт».
-2. В приложении нажмите «Импорт JSON» и выберите скачанный файл.
-3. Подтвердите добавление. Карточки с уже существующим ID пропускаются, текущие записи не перезаписываются.
+The format is a JSON array of objects where every value is a string; `id` and `title` are required. The website and the app have separate databases and do not sync.
 
-У сайта и приложения отдельные базы, автоматической синхронизации нет. Через тот же «Импорт JSON» можно вручную добавить карточки в формате раннера: JSON-массив объектов, все значения строки, обязательны `id` и `title`.
+## Building from source
 
-## Сборка из исходников
-
-Нужны Node.js 22+, актуальный stable Rust (не ниже 1.88) и пакеты разработчика Ubuntu 24.04:
+You need Node.js 22+, a current stable Rust (1.88 or newer) and the Ubuntu 24.04 development packages:
 
 ```bash
 sudo apt install build-essential curl pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf file
 ./scripts/build-ubuntu.sh
 ```
 
-Rust ставится по официальной инструкции https://rustup.rs/. Скрипт сборки системные пакеты не устанавливает.
+Install Rust with the official instructions at https://rustup.rs/. The build script does not install system packages.
 
-Команды по отдельности:
+The steps one by one:
 
 ```bash
 npm ci
@@ -99,6 +104,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run desktop:build
 ```
 
-Для разработки: `npm run tauri dev`. Обычный `npm run dev` открывает только интерфейс в браузере. Команды SQLite и масштаб работают только внутри Tauri. Для сборки пакета нужен интернет (зависимости), для запуска готового приложения — нет.
+For development use `npm run tauri dev`. Plain `npm run dev` opens only the interface in a browser; the SQLite commands and zoom work only inside Tauri. Building the package needs the internet for dependencies; running the installed app does not.
 
-Пакет не подписан репозиторным ключом, это локальный установочный файл. Проверка версии 1.0.0 описана в [VERIFICATION.md](VERIFICATION.md).
+Interface texts are in `src/i18n.ts`: one dictionary per language with the same keys, so a missing translation fails the TypeScript check.
+
+The package is not signed with a repository key; it is a local install file. The checks of version 1.0.0 are described in [VERIFICATION.md](VERIFICATION.md).

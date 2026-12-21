@@ -1,30 +1,30 @@
-# Проверка версии 1.0.0
+# Verification of version 1.0.0
 
-Дата: 13 ноября 2026 года.
+Date: 13 November 2026. This report describes the original 1.0.0 build; later versions are covered by the commit history and the tests in the repository.
 
-## Выполнено
+## Done
 
-- TypeScript: `npm run build` — успешно. Vite собрал локальные HTML/CSS/JS-ресурсы.
-- Фильтрация: `npm test` — 4 из 4 тестов. Неизвестные условия отправляются на проверку; обязательный разговорный английский и ограничения по географии/офису не скрываются; подходящая remote RU-позиция проходит отбор.
-- SQLite и копии: `cargo test --release --locked` — 5 из 5 тестов, повторно после финальных изменений. Проверены сохранение и изменение статуса с повторным открытием базы, удаление, кириллица и все поля, импорт без перезаписи существующих записей, отклонение некорректного импорта без частичного изменения базы, JSON-резервная копия.
-- Конфигурация Tauri проверена по поставляемой JSON-схеме.
-- Rust formatting: `rustfmt --check` — успешно.
-- Нативная release-сборка Tauri и `.deb`: `npm run desktop:build -- -- --locked` — успешно.
-- Сборка выполнена с библиотеками Ubuntu 24.04 x86_64, glibc 2.39; Node.js 24.22.1, Rust 1.100.0.
-- В Ubuntu-окружении `ldd` разрешил все библиотеки готового бинарника. Максимальная требуемая версия GLIBC — 2.39.
-- `apt-get --simulate install` для готового `.deb` в окружении Ubuntu 24.04 — успешно, зависимости разрешаются.
-- Проверены содержимое `.deb`, название пакета `work-route`, версия 1.0.0, архитектура amd64, русское имя ярлыка и исполняемый файл `work-route`.
-- В браузерном предпросмотре проверены тёмная тема, карточки примеров, сравнение двух вариантов и первичный отбор в форме.
-- В исходниках рабочего интерфейса нет запросов к облачной базе, удалённых шрифтов и GPT API. SQLite вызывается через локальные команды Tauri. Открытие источника запускает системный браузер по явному нажатию пользователя.
+- TypeScript: `npm run build` — passed. Vite built the local HTML/CSS/JS assets.
+- Filtering: `npm test` — 4 of 4 tests. Unknown conditions are sent for review; mandatory spoken English and geography/office restrictions are not hidden; a suitable remote RU position passes the screening.
+- SQLite and backups: `cargo test --release --locked` — 5 of 5 tests, run again after the final changes. Checked: saving and changing a status with the database reopened, deletion, Cyrillic text and all fields, import without overwriting existing records, rejection of an invalid import without a partial change to the database, JSON backup.
+- The Tauri configuration was checked against the bundled JSON schema.
+- Rust formatting: `rustfmt --check` — passed.
+- Native Tauri release build and `.deb`: `npm run desktop:build -- -- --locked` — passed.
+- Built with Ubuntu 24.04 x86_64 libraries, glibc 2.39; Node.js 24.22.1, Rust 1.100.0.
+- In an Ubuntu environment `ldd` resolved all libraries of the binary. The highest required GLIBC version is 2.39.
+- `apt-get --simulate install` of the `.deb` in an Ubuntu 24.04 environment — passed, dependencies resolve.
+- Checked: `.deb` contents, package name `work-route`, version 1.0.0, amd64 architecture, the menu entry name and the `work-route` executable.
+- The browser preview showed the dark theme, sample cards, comparison of two options and the initial screening in the form.
+- The interface sources make no requests to a cloud database, load no remote fonts and call no GPT API. SQLite is reached through local Tauri commands. Opening a source starts the system browser only on an explicit click.
 
-## Ограничения проверки
+## Limits of the check
 
-В сборочной среде отсутствует графический сеанс Ubuntu / DISPLAY. Полный запуск окна Tauri и работа IPC через нативный WebKitGTK не проверены в GUI. Браузерный предпросмотр проверяет интерфейс и логику отбора, а SQLite проверена нативными Rust-тестами. Установка на личный компьютер пользователя не выполнялась. Wayland, X11 и особенности видеодрайвера следует подтвердить первым локальным запуском.
+The build environment had no Ubuntu graphical session / DISPLAY. Starting the Tauri window and IPC through native WebKitGTK were not checked in a GUI. The browser preview covers the interface and the screening logic; SQLite is covered by the native Rust tests. The package was not installed on the user's computer. Wayland, X11 and video driver specifics are to be confirmed by the first local run.
 
-Пакет поддерживает Ubuntu 24.04 amd64. Более старые версии Ubuntu и иные архитектуры не проверялись.
+The package supports Ubuntu 24.04 amd64. Older Ubuntu releases and other architectures were not tested.
 
-## Артефакт
+## Artifact
 
-Файл: work-route_1.0.0_amd64.deb
-Размер: 2 441 736 байт (2,33 МиБ)
+File: work-route_1.0.0_amd64.deb
+Size: 2,441,736 bytes (2.33 MiB)
 SHA-256: d7274fdf46be017d6299ff6096bc2d098a2acdc9f833e82bac9f456be108dff0
