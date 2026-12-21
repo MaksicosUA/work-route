@@ -55,7 +55,7 @@
 Пакет собран для Ubuntu 24.04 LTS, x86_64 / amd64. После сборки (раздел «Сборка из исходников») пакет лежит в `src-tauri/target/release/bundle/deb/`. Из корня репозитория выполните:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.2.1_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.3.0_amd64.deb"
 ```
 
 Новая версия ставится поверх старой. База и настройки при этом сохраняются.
