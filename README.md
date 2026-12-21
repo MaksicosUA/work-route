@@ -33,6 +33,8 @@ Work Route is one part of a personal job search system. Each part lives in its o
 | Knowledge Vault + `knowledge-service` | `PK-AMS` | Markdown notes. The agent reads the skills profile and the resume from it and writes the technology radar into it. |
 | Scheduler (n8n) | separate server | Sends the runner a tick every 15 minutes. The runner decides which task is due and starts it. |
 
+Both Work Route and the runner use one user profile file, `profile.json` (role, skills, languages, location, formats). Its contract is in [docs/profile/README.md](docs/profile/README.md).
+
 ### How cards get into the app
 
 1. The n8n server sends the runner a tick. The runner checks the task schedule; the `jobs` task runs on weekdays. If the computer was off at the scheduled time, the runner catches up on the first tick after it is back on.
