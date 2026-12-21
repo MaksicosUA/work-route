@@ -38,6 +38,10 @@ const skills = [
   ["Оценка качества поиска", /evaluat|hit@|оценк.*качеств|rerank|bm25/i],
   ["Структурированные данные", /json|pandas|структур|парсинг|scrap|etl/i],
 ] as const;
+// Russian or Ukrainian, in Russian, Ukrainian or English spelling.
+// The agent runner writes Ukrainian names ("Українська"), older cards use Russian ones.
+const nativeLanguage =
+  /рус|рос|укр|україн|\bru\b|\bua\b|\buk\b|russian|ukrainian/i;
 export function assess(p: P) {
   const matches = skills
     .filter(([, r]) => r.test(p.requirements || ""))
@@ -52,7 +56,7 @@ export function assess(p: P) {
   if (p.spoken === "Да") barriers.push("Обязательный разговорный английский");
   if (
     p.language &&
-    !/русский|украинский|ru\b|ua\b/i.test(p.language) &&
+    !nativeLanguage.test(p.language) &&
     p.language !== "не указано"
   )
     barriers.push("Рабочий язык: " + p.language);
@@ -70,7 +74,7 @@ export function assess(p: P) {
     Math.round(
       (matches.length / 7) * 70 +
         (p.format === "Полностью remote" ? 15 : 0) +
-        (/русский|украинский/i.test(p.language || "") ? 15 : 0),
+        (nativeLanguage.test(p.language || "") ? 15 : 0),
     ),
   );
   const fit = barriers.length

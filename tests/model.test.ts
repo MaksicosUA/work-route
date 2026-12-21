@@ -62,3 +62,12 @@ test("saved zoom is accepted only from the known steps", () => {
   assert.equal(parseZoom("abc"), 1);
   assert.equal(parseZoom("5"), 1);
 });
+test("Ukrainian language names from the agent runner are not a barrier", () => {
+  for (const language of ["Українська", "Украинский", "Русский", "Ukrainian"]) {
+    const a = assess({ id: "u", title: "Python", language });
+    assert.ok(!a.barriers.some((b) => b.startsWith("Рабочий язык")), language);
+    assert.equal(a.score, 15, language);
+  }
+  const en = assess({ id: "e", title: "Python", language: "Англійська" });
+  assert.ok(en.barriers.includes("Рабочий язык: Англійська"));
+});
