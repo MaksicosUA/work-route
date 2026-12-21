@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Рабочий маршрут
+Name[en]=Work Route
+Comment=Личный поиск удалённой работы и проектов
+Exec={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories=Office;ProjectManagement;
+StartupWMClass=work-route

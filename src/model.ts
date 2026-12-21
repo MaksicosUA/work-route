@@ -1,0 +1,107 @@
+export type P = { id: string; [key: string]: string };
+export const statuses = [
+  "Новые",
+  "Подходит",
+  "Нужно проверить",
+  "Нужно подать заявку",
+  "Ожидаю ответ",
+  "Тестовое",
+  "Созвон",
+  "Отказ",
+  "Оплачиваемая работа",
+];
+export const fields: Record<string, string> = {
+  company: "Компания или заказчик",
+  title: "Должность или задача",
+  url: "Ссылка",
+  published: "Дата публикации",
+  kind: "Вакансия или проект",
+  format: "Формат работы",
+  country: "Страна / география",
+  language: "Рабочий язык",
+  spoken: "Обязательный разговорный английский",
+  requirements: "Требования / текст объявления",
+  salary: "Зарплата или бюджет",
+  status: "Статус",
+  next: "Следующий шаг",
+  due: "Дата следующего шага",
+  risks: "Риски",
+  notes: "Заметки",
+  verdict: "Ручная корректировка вывода",
+};
+const skills = [
+  ["Python", /python|питон/i],
+  ["FastAPI", /fastapi/i],
+  ["RAG", /\brag\b|retrieval|qdrant/i],
+  ["LLM-пайплайны", /llm|openai|языков.*модел/i],
+  ["n8n", /n8n/i],
+  ["Оценка качества поиска", /evaluat|hit@|оценк.*качеств|rerank|bm25/i],
+  ["Структурированные данные", /json|pandas|структур|парсинг|scrap|etl/i],
+] as const;
+export function assess(p: P) {
+  const matches = skills
+    .filter(([, r]) => r.test(p.requirements || ""))
+    .map(([n]) => n);
+  const barriers = [];
+  if (
+    p.format &&
+    p.format !== "не указано" &&
+    !/полностью remote/i.test(p.format)
+  )
+    barriers.push("Формат требует проверки: " + p.format);
+  if (p.spoken === "Да") barriers.push("Обязательный разговорный английский");
+  if (
+    p.language &&
+    !/русский|украинский|ru\b|ua\b/i.test(p.language) &&
+    p.language !== "не указано"
+  )
+    barriers.push("Рабочий язык: " + p.language);
+  if (
+    p.country &&
+    !/любой|без огранич|worldwide|весь мир/i.test(p.country) &&
+    p.country !== "не указано"
+  )
+    barriers.push("Проверить доступность из своей страны");
+  const missing = ["format", "language", "salary", "country", "spoken"].filter(
+    (k) => !p[k] || p[k] === "не указано",
+  );
+  const score = Math.min(
+    100,
+    Math.round(
+      (matches.length / 7) * 70 +
+        (p.format === "Полностью remote" ? 15 : 0) +
+        (/русский|украинский/i.test(p.language || "") ? 15 : 0),
+    ),
+  );
+  const fit = barriers.length
+    ? "Нужно проверить"
+    : matches.length >= 2 && missing.length === 0
+      ? "Подходит"
+      : "Нужно проверить";
+  const questions = [
+    ...(!p.requirements ? ["Каковы задачи и обязательные требования?"] : []),
+    ...missing.map(
+      (k) =>
+        ({
+          format: "Работа полностью удалённая?",
+          language: "Какой язык используется в работе?",
+          salary: "Какой бюджет и порядок оплаты?",
+          country: "Можно работать из моей страны?",
+          spoken: "Обязателен ли разговорный английский?",
+        })[k],
+    ),
+    ...barriers.map((b) => "Уточнить: " + b),
+  ];
+  return {
+    matches,
+    barriers,
+    missing,
+    score,
+    fit,
+    questions,
+    next:
+      barriers.length || missing.length
+        ? "Уточнить условия у заказчика"
+        : "Подготовить адресный отклик",
+  };
+}
