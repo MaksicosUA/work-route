@@ -37,6 +37,13 @@ Both Work Route and the runner use one user profile file, `profile.json` (role, 
 
 ### How cards get into the app
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/system-dark.svg">
+  <img alt="Flow of one search run: n8n ticks the runner every 15 minutes, due tasks are queued and run one at a time, context comes from the Vault, the local Qwen model calls web search through SeekRelay and SearXNG in a loop within a budget, the answer is checked, new cards are deduplicated and inserted into the Work Route database, the run is journaled and the app re-reads the database; contacts in the profile or an answer broken twice stop the run; tech-radar writes Vault notes instead." src="docs/assets/system-light.svg">
+</picture>
+
+The runner works on one task at a time, so the single local model is never shared. Inside a run the model and the search tools take turns until the model answers or the budget runs out; only checked, new cards reach the database, and the app picks them up within a minute.
+
 1. The n8n server sends the runner a tick. The runner checks the task schedule; the `jobs` task runs on weekdays. If the computer was off at the scheduled time, the runner catches up on the first tick after it is back on.
 2. The `jobs` task reads the skills profile and the resume from the Vault and builds new search queries from them on every run. When the resume changes, the search changes too. Personal data never goes into search queries.
 3. The agent searches job markets in priority order, opens individual job pages and keeps the suitable ones (level, remote format, pay, language).
