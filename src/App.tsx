@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
   Plus,
   Search,
@@ -19,7 +20,7 @@ import {
   Link as LinkIcon,
   Settings2,
 } from "lucide-react";
-import { assess, fields, statuses, type P } from "./model";
+import { assess, fields, statuses, parseZoom, nextZoom, type P } from "./model";
 const demos: P[] = [
   {
     id: "demo1",
@@ -85,7 +86,8 @@ export default function App() {
     [loading, setLoading] = useState(true),
     [profile, setProfile] = useState(false),
     [importPreview, setImportPreview] = useState<P[] | null>(null),
-    [deleteId, setDeleteId] = useState<string | null>(null);
+    [deleteId, setDeleteId] = useState<string | null>(null),
+    [zoom, setZoom] = useState(() => parseZoom(localStorage.getItem("zoom")));
   const fileInput = useRef<HTMLInputElement>(null);
   async function load() {
     try {
@@ -98,6 +100,34 @@ export default function App() {
   }
   useEffect(() => {
     load();
+  }, []);
+  useEffect(() => {
+    localStorage.setItem("zoom", String(zoom));
+    try {
+      getCurrentWebview()
+        .setZoom(zoom)
+        .catch((e) => setMsg("Не удалось изменить масштаб: " + String(e)));
+    } catch {
+      // outside Tauri (npm run dev in a browser) there is no webview API
+    }
+  }, [zoom]);
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.altKey || e.metaKey) return;
+      const step =
+        e.key === "+" || e.key === "="
+          ? 1
+          : e.key === "-"
+            ? -1
+            : e.key === "0"
+              ? 0
+              : null;
+      if (step === null) return;
+      e.preventDefault();
+      setZoom((z) => nextZoom(z, step));
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
   }, []);
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
@@ -262,6 +292,24 @@ export default function App() {
           <button onClick={() => setProfile(true)}>
             <Settings2 size={17} /> Мой профиль и критерии
           </button>
+          <div className="zoomctl" title="Ctrl + / Ctrl − / Ctrl 0">
+            Масштаб
+            <button
+              aria-label="Уменьшить масштаб"
+              onClick={() => setZoom((z) => nextZoom(z, -1))}
+            >
+              −
+            </button>
+            <button aria-label="Сбросить масштаб" onClick={() => setZoom(1)}>
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              aria-label="Увеличить масштаб"
+              onClick={() => setZoom((z) => nextZoom(z, 1))}
+            >
+              +
+            </button>
+          </div>
           <div className="localinfo">
             <span className="online" /> Работает без подписки{" "}
             <small>SQLite · данные на компьютере</small>

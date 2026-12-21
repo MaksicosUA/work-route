@@ -1152,6 +1152,21 @@ nav em {
 .sidebottom button {
   color: #99b2c5;
 }
+.zoomctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+  color: #a2b9c8;
+  font-size: 11px;
+}
+.zoomctl button {
+  min-width: 26px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
 .localinfo {
   border-color: var(--line);
   color: #a2b9c8;

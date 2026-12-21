@@ -105,3 +105,14 @@ export function assess(p: P) {
         : "Подготовить адресный отклик",
   };
 }
+export const zoomSteps = [0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+export function parseZoom(saved: string | null): number {
+  const z = Number(saved);
+  return zoomSteps.includes(z) ? z : 1;
+}
+export function nextZoom(current: number, step: number): number {
+  if (step === 0) return 1;
+  const i = zoomSteps.indexOf(current);
+  const from = i < 0 ? zoomSteps.indexOf(1) : i;
+  return zoomSteps[Math.min(zoomSteps.length - 1, Math.max(0, from + step))];
+}

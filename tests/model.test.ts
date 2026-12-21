@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess } from "../src/model.ts";
+import { assess, nextZoom, parseZoom } from "../src/model.ts";
 test("unknown conditions are sent for review", () => {
   const a = assess({ id: "1", title: "Python" });
   assert.equal(a.fit, "Нужно проверить");
@@ -47,4 +47,18 @@ test("hybrid and geography restrictions remain visible", () => {
   });
   assert.equal(a.fit, "Нужно проверить");
   assert.equal(a.barriers.length, 4);
+});
+test("zoom steps stay within bounds and reset to 100%", () => {
+  assert.equal(nextZoom(1, 1), 1.1);
+  assert.equal(nextZoom(1, -1), 0.9);
+  assert.equal(nextZoom(0.9, -1), 0.9);
+  assert.equal(nextZoom(2, 1), 2);
+  assert.equal(nextZoom(1.5, 0), 1);
+  assert.equal(nextZoom(1.33, 1), 1.1);
+});
+test("saved zoom is accepted only from the known steps", () => {
+  assert.equal(parseZoom("1.25"), 1.25);
+  assert.equal(parseZoom(null), 1);
+  assert.equal(parseZoom("abc"), 1);
+  assert.equal(parseZoom("5"), 1);
 });
