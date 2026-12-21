@@ -378,8 +378,8 @@ export default function App() {
             <span className="online" /> Твои ориентиры
           </span>
           <b>Полностью remote</b>
-          <b>Рабочий язык</b>
-          <b>Созвоны — уточнять</b>
+          <b>{prefs.english ? "Рабочий язык · EN" : "Рабочий язык"}</b>
+          <b>{prefs.english ? "Созвоны EN — ок" : "Созвоны — уточнять"}</b>
           <span className="muted">Python · AI · автоматизация</span>
           <button onClick={() => setProfile(true)}>
             Профиль <ArrowUpRight size={14} />
