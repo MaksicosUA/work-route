@@ -19,6 +19,7 @@ import {
   Sparkles,
   Link as LinkIcon,
   Settings2,
+  RefreshCw,
 } from "lucide-react";
 import {
   assess,
@@ -101,17 +102,30 @@ export default function App() {
       parsePrefs(localStorage.getItem("prefs")),
     );
   const fileInput = useRef<HTMLInputElement>(null);
-  async function load() {
+  // mode "auto" is the silent background refresh: no toast, errors stay quiet
+  async function load(mode: "start" | "manual" | "auto" = "start") {
     try {
-      setRows(await invoke<P[]>("list_positions"));
+      const list = await invoke<P[]>("list_positions");
+      setRows(list);
+      if (mode === "manual")
+        setMsg("Список обновлён: карточек — " + list.length);
     } catch (e) {
-      setMsg("Не удалось открыть базу: " + String(e));
+      if (mode !== "auto") setMsg("Не удалось открыть базу: " + String(e));
     } finally {
       setLoading(false);
     }
   }
   useEffect(() => {
     load();
+    // The agent runner adds cards straight into the database, so the list is
+    // re-read every minute and whenever the window gets focus again.
+    const refresh = () => load("auto");
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
   useEffect(() => {
     localStorage.setItem("prefs", JSON.stringify(prefs));
@@ -337,6 +351,13 @@ export default function App() {
             Рабочее пространство <ChevronRight size={14} /> Поиск работы
           </div>
           <div className="headeractions">
+            <button
+              className="quiet"
+              title="Перечитать карточки из базы"
+              onClick={() => load("manual")}
+            >
+              <RefreshCw size={16} /> Обновить
+            </button>
             <button
               className="quiet"
               onClick={() => fileInput.current?.click()}
