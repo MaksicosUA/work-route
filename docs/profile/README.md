@@ -54,7 +54,7 @@ The file never holds a name, e-mail, phone, postal address, profile links or han
 Planned steps (see the agent runner's `docs/search-profiles-plan.md`, stage P):
 
 1. **P2, done in 1.5.0.** The Work Route “My profile” screen shows and edits the file; the assessment takes skills, languages, country and formats from it. Without a file nothing about the user is assumed.
-2. **P3.** The runner reads the file for the `jobs` task.
+2. **P3, done in the runner (`5b70f3d`).** The `jobs` task can read the file: `context.profile_source: workroute` in the task, `workroute.profile` in `runner.yaml`.
 3. **P4.** The runner parses a PDF CV with the local model in its single queue and returns a draft.
 4. **P5.** “Upload CV (PDF)” in Work Route: draft, review screen with changed fields highlighted, save.
 
