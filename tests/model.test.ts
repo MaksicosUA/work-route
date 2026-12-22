@@ -1,53 +1,194 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { assess, nextZoom, parseZoom, parsePrefs } from "../src/model.ts";
-import { t, lv, parseLang, fieldName } from "../src/i18n.ts";
-test("unknown conditions are sent for review", () => {
-  const a = assess({ id: "1", title: "Python" });
-  assert.equal(a.fit, "Нужно проверить");
-  assert.ok(a.questions.includes("Чи можна працювати з моєї країни?"));
+import { t, lv, parseLang, fieldName, profileLabel } from "../src/i18n.ts";
+import {
+  cleanProfile,
+  countryCodes,
+  emptyProfile,
+  gaps,
+  languageCodes,
+  languageNames,
+  mentions,
+  regionCovers,
+  type Profile,
+} from "../src/profile.ts";
+const example: Profile = JSON.parse(
+  readFileSync("docs/profile/profile.example.json", "utf8"),
+);
+const dev: Profile = {
+  ...example,
+  skills: [
+    { name: "Python", level: "основний", aliases: ["пітон"] },
+    { name: "FastAPI", level: "робочий" },
+    { name: "C++", level: "базовий" },
+  ],
+  languages: [
+    { name: "Українська", level: "native" },
+    { name: "English", level: "B1" },
+  ],
+  formats: ["remote"],
+};
+const nurse: Profile = {
+  ...example,
+  headline: "Nurse",
+  target_roles: ["Nurse"],
+  skills: [
+    { name: "Patient care", level: "основний", aliases: ["догляд"] },
+    { name: "First aid", level: "робочий" },
+  ],
+  languages: [{ name: "German", level: "C1" }],
+  location: { country: "Germany", country_code: "DE" },
+  formats: ["office", "hybrid"],
+};
+const good = {
+  id: "g",
+  title: "Dev",
+  requirements: "Python, FastAPI",
+  format: "Полностью remote",
+  language: "Украинский",
+  country: "Весь мир",
+  spoken: "Нет",
+  salary: "1000 €",
+};
+test("without a profile nothing about the user is assumed", () => {
+  const a = assess({ ...good, format: "Офис", spoken: "Да" }, null);
+  assert.deepEqual(a.matches, []);
+  assert.deepEqual(a.barriers, []);
   assert.equal(a.score, 0);
-});
-test("spoken English is an explicit barrier despite strong technical match", () => {
-  const a = assess({
-    id: "2",
-    title: "AI",
-    requirements: "Python FastAPI RAG n8n LLM JSON evaluation",
-    format: "Полностью remote",
-    language: "Русский",
-    country: "Без ограничений",
-    spoken: "Да",
-    salary: "1000 €",
-  });
   assert.equal(a.fit, "Нужно проверить");
-  assert.ok(a.barriers.includes("Обов’язкова розмовна англійська"));
+  assert.equal(a.next, t("uk", "nextProfile"));
 });
-test("suitable remote RU role can pass", () => {
-  const a = assess({
-    id: "3",
-    title: "AI",
-    requirements: "Python FastAPI",
-    format: "Полностью remote",
-    language: "Русский",
-    country: "Весь мир",
-    spoken: "Нет",
-    salary: "1000 €",
-  });
-  assert.equal(a.fit, "Подходит");
-  assert.equal(a.matches.length, 2);
-});
-test("hybrid and geography restrictions remain visible", () => {
-  const a = assess({
-    id: "4",
-    title: "Python",
-    requirements: "Python",
-    format: "Гибрид",
-    country: "США",
-    language: "Английский",
-    spoken: "Да",
-  });
+test("unknown conditions are sent for review", () => {
+  const a = assess({ id: "1", title: "Python" }, dev);
   assert.equal(a.fit, "Нужно проверить");
-  assert.equal(a.barriers.length, 4);
+  assert.equal(a.score, 0);
+  assert.deepEqual(a.missing, [
+    "format",
+    "language",
+    "salary",
+    "country",
+    "spoken",
+  ]);
+  assert.ok(a.questions.some((q) => q.includes("Польща")));
+  assert.ok(a.questions.some((q) => q.includes("Українська")));
+});
+test("the same card is assessed by the profile, not by the code", () => {
+  const forDev = assess(good, dev);
+  assert.equal(forDev.fit, "Подходит");
+  assert.deepEqual(forDev.matches, ["Python", "FastAPI"]);
+  const forNurse = assess(good, nurse);
+  assert.deepEqual(forNurse.matches, []);
+  assert.equal(forNurse.barriers.length, 2);
+  const clinic = {
+    ...good,
+    requirements: "Patient care, first aid",
+    format: "Офис",
+    language: "Німецька",
+    country: "Germany",
+  };
+  assert.equal(assess(clinic, nurse).fit, "Подходит");
+  assert.equal(assess(clinic, nurse).score, 100);
+  assert.equal(assess(clinic, dev).barriers.length, 3);
+});
+test("the language level that is enough for work is a setting", () => {
+  const card = { ...good, language: "Англійська", spoken: "Да" };
+  const strict = assess(card, dev, { workLevel: "B2" });
+  assert.ok(strict.barriers.includes("Обов’язкова розмовна англійська"));
+  assert.ok(strict.barriers.includes("Робоча мова: Англійська"));
+  const soft = assess(card, dev, { workLevel: "B1" });
+  assert.deepEqual(soft.barriers, []);
+  assert.equal(soft.fit, "Подходит");
+  const missing = assess({ ...card, spoken: "" }, dev, { workLevel: "B1" });
+  assert.ok(!missing.missing.includes("spoken"));
+});
+test("languages are recognised by Ukrainian, Russian, English and own names", () => {
+  for (const name of [
+    "Українська",
+    "Украинский",
+    "українською",
+    "Ukrainian",
+    "UA",
+  ])
+    assert.deepEqual(languageCodes(name), ["uk"], name);
+  assert.deepEqual(languageCodes("Deutsch"), ["de"]);
+  assert.deepEqual(languageCodes("en"), ["en"]);
+  assert.deepEqual(languageCodes("Русский или английский"), ["ru", "en"]);
+  assert.deepEqual(languageCodes("English is a must"), ["en"]);
+  assert.ok(languageNames("en").includes("Portuguese"));
+  assert.ok(languageNames("uk").includes("Польська"));
+});
+test("the hiring region is compared with the country of the profile", () => {
+  for (const region of [
+    "Польща",
+    "Польша, Чехия",
+    "Poland",
+    "PL",
+    "EU",
+    "ЄС",
+    "Europe",
+  ])
+    assert.ok(regionCovers(region, dev), region);
+  for (const region of ["США", "Germany", "Україна"])
+    assert.ok(!regionCovers(region, dev), region);
+  const us = {
+    ...dev,
+    location: { country: "United States", country_code: "US" },
+  };
+  assert.ok(regionCovers("США", us));
+  assert.ok(!regionCovers("ЕС", us));
+  const custom = { ...dev, location: { country: "Atlantis" } };
+  assert.ok(regionCovers("Atlantis only", custom));
+  assert.equal(countryCodes.length, 249);
+});
+test("country names that allow remote work are not a barrier", () => {
+  for (const country of ["Без обмежень", "Весь світ", "Worldwide", "Anywhere"])
+    assert.deepEqual(
+      assess({ id: "c", title: "Dev", country }, dev).barriers,
+      [],
+      country,
+    );
+});
+test("skills are matched as whole words", () => {
+  assert.ok(mentions("Python/Django", "python"));
+  assert.ok(mentions("Потрібен Пітон.", "пітон"));
+  assert.ok(mentions("Modern C++ and Node.js", "C++"));
+  assert.ok(mentions("Patient   care", "patient care"));
+  assert.ok(!mentions("JavaScript", "Java"));
+  assert.ok(!mentions("C++ only", "C"));
+  assert.ok(!mentions("Google", "Go"));
+  assert.ok(!mentions("text", " "));
+});
+test("the form result is cleaned and checked for required fields", () => {
+  assert.deepEqual(gaps(emptyProfile()), [
+    "headline",
+    "target_roles",
+    "country",
+    "formats",
+    "levels",
+  ]);
+  const p = cleanProfile(
+    {
+      ...dev,
+      headline: " Welder ",
+      target_roles: ["Welder", "", " Welder "],
+      skills: [
+        { name: " MIG ", level: "основний", aliases: ["", " mig welding "] },
+        { name: " ", level: "робочий", aliases: [] },
+      ],
+      languages: [{ name: "", level: "B2" }],
+    },
+    new Date("2026-12-22T10:00:00Z"),
+  );
+  assert.equal(p.headline, "Welder");
+  assert.deepEqual(p.target_roles, ["Welder"]);
+  assert.deepEqual(p.skills, [
+    { name: "MIG", level: "основний", aliases: ["mig welding"] },
+  ]);
+  assert.deepEqual(p.languages, []);
+  assert.equal(p.updated_at, "2026-12-22T10:00:00.000Z");
+  assert.deepEqual(gaps(p), []);
 });
 test("zoom steps stay within bounds and reset to 100%", () => {
   assert.equal(nextZoom(1, 1), 1.1);
@@ -63,38 +204,11 @@ test("saved zoom is accepted only from the known steps", () => {
   assert.equal(parseZoom("abc"), 1);
   assert.equal(parseZoom("5"), 1);
 });
-test("Ukrainian language names from the agent runner are not a barrier", () => {
-  for (const language of ["Українська", "Украинский", "Русский", "Ukrainian"]) {
-    const a = assess({ id: "u", title: "Python", language });
-    assert.ok(!a.barriers.some((b) => b.startsWith("Робоча мова")), language);
-    assert.equal(a.score, 15, language);
-  }
-  const en = assess({ id: "e", title: "Python", language: "Англійська" });
-  assert.ok(en.barriers.includes("Робоча мова: Англійська"));
-});
-test("spoken English setting removes the English barriers", () => {
-  const card = {
-    id: "en",
-    title: "AI",
-    language: "Англійська",
-    spoken: "Да",
-  };
-  const off = assess(card);
-  assert.ok(off.barriers.includes("Обов’язкова розмовна англійська"));
-  assert.ok(off.barriers.includes("Робоча мова: Англійська"));
-  const on = assess(card, { english: true });
-  assert.deepEqual(on.barriers, []);
-  assert.equal(on.score, 15);
-  assert.ok(!on.missing.includes("spoken"));
-  assert.ok(!on.questions.includes("Чи обов’язкова розмовна англійська?"));
-  const german = assess({ ...card, language: "Deutsch" }, { english: true });
-  assert.ok(german.barriers.includes("Робоча мова: Deutsch"));
-});
-test("saved settings default to no spoken English", () => {
-  assert.deepEqual(parsePrefs(null), { english: false });
-  assert.deepEqual(parsePrefs("not json"), { english: false });
-  assert.deepEqual(parsePrefs('{"english":"yes"}'), { english: false });
-  assert.deepEqual(parsePrefs('{"english":true}'), { english: true });
+test("saved settings fall back to the default level", () => {
+  assert.deepEqual(parsePrefs(null), { workLevel: "B2" });
+  assert.deepEqual(parsePrefs("not json"), { workLevel: "B2" });
+  assert.deepEqual(parsePrefs('{"english":true}'), { workLevel: "B2" });
+  assert.deepEqual(parsePrefs('{"workLevel":"C1"}'), { workLevel: "C1" });
 });
 test("English interface translates rules but keeps stored values", () => {
   const card = {
@@ -105,31 +219,15 @@ test("English interface translates rules but keeps stored values", () => {
     language: "Deutsch",
     spoken: "Да",
   };
-  const a = assess(card, { english: false }, "en");
+  const a = assess(card, dev, undefined, "en");
   assert.equal(a.fit, "Нужно проверить");
-  assert.ok(a.barriers.includes("Work format needs checking: Hybrid"));
-  assert.ok(a.barriers.includes("Mandatory spoken English"));
-  assert.ok(a.barriers.includes("Working language: Deutsch"));
-  assert.ok(a.barriers.includes("Check availability from your country"));
-  assert.ok(a.questions.includes("Clarify: Mandatory spoken English"));
-  const m = assess(
-    { id: "m", title: "AI", requirements: "Python LLM evaluation json" },
-    { english: false },
-    "en",
-  );
-  assert.deepEqual(m.matches, [
-    "Python",
-    "LLM pipelines",
-    "Search quality evaluation",
-    "Structured data",
+  assert.deepEqual(a.barriers, [
+    "Work format needs checking: Hybrid",
+    "Mandatory spoken English",
+    "Working language: Deutsch",
+    "Check availability for: Poland",
   ]);
-});
-test("Ukrainian and English country names that allow remote work", () => {
-  for (const country of ["Без обмежень", "Весь світ", "Worldwide", "Anywhere"])
-    assert.ok(
-      !assess({ id: "c", title: "Python", country }).barriers.length,
-      country,
-    );
+  assert.ok(a.questions.includes("Clarify: Mandatory spoken English"));
 });
 test("labels of stored values and fields in both languages", () => {
   assert.equal(lv("uk", "Новые"), "Нові");
@@ -138,8 +236,14 @@ test("labels of stored values and fields in both languages", () => {
   assert.equal(lv("uk", undefined), "не вказано");
   assert.equal(lv("en", "Acme GmbH"), "Acme GmbH");
   assert.equal(fieldName("en", "spoken"), "Spoken English required");
+  assert.equal(profileLabel("en", "основний"), "Core");
+  assert.equal(profileLabel("uk", "junior"), "Junior");
   assert.equal(t("en", "selected", { n: 3 }), "Selected: 3");
-  assert.equal(parseLang("en"), "en");
-  assert.equal(parseLang(null), "uk");
-  assert.equal(parseLang("ru"), "uk");
+});
+test("the interface language is the saved one, then the system one", () => {
+  assert.equal(parseLang("en", "uk-UA"), "en");
+  assert.equal(parseLang("uk", "en-US"), "uk");
+  assert.equal(parseLang(null, "uk-UA"), "uk");
+  assert.equal(parseLang(null, "de-DE"), "en");
+  assert.equal(parseLang(null), "en");
 });

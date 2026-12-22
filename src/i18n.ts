@@ -1,4 +1,4 @@
-// Interface languages: Ukrainian (default) and English.
+// Interface languages: Ukrainian and English.
 //
 // Card values that the app and the agent runner store in the database
 // (statuses, kind, format, "Да"/"Нет", "не указано") stay in their original
@@ -7,8 +7,10 @@
 
 export type Lang = "uk" | "en";
 export const langs: Lang[] = ["uk", "en"];
-export function parseLang(saved: string | null): Lang {
-  return saved === "en" ? "en" : "uk";
+// The saved choice wins; the first start follows the system language.
+export function parseLang(saved: string | null, system = ""): Lang {
+  if (saved === "en" || saved === "uk") return saved;
+  return /^uk\b/i.test(system) ? "uk" : "en";
 }
 
 const uk = {
@@ -37,10 +39,6 @@ const uk = {
     "Від першого посилання до оплачуваного проєкту — усе в одному маршруті.",
   addPosition: "Додати позицію",
   criteria: "Твої орієнтири",
-  fullyRemote: "Повністю remote",
-  spokenOk: "Розмовна EN — ок",
-  spokenNo: "Дзвінки — уточнювати",
-  focusSkills: "Python · AI · автоматизація",
   profileLink: "Профіль",
   statInWork: "У роботі",
   statInWorkSub: "Усі можливості в одному місці",
@@ -111,7 +109,6 @@ const uk = {
   draftTitle: "Чернетка першого повідомлення",
   draftHello: "Добрий день! Мене цікавить {title}. ",
   draftExperience: "Маю практичний досвід: {list}. ",
-  draftDefault: "Працюю з Python, FastAPI та LLM-пайплайнами. ",
   draftNextStages: "Підкажіть, будь ласка, які найближчі етапи відбору?",
   copied: "Повідомлення скопійовано",
   copyManual: "Виділи й скопіюй текст вручну",
@@ -129,26 +126,6 @@ const uk = {
   scoreRow: "Збіг",
   skillsRow: "Навички",
   priority: "Пріоритет для вивчення",
-  priorityText:
-    "— найбільше збігів за заповненими даними. Спершу перевір бар’єри, оплату й доступність зі своєї країни.",
-  profileTitle: "Твій профіль відбору",
-  workFrom: "Робота зі своєї країни",
-  preferences: "Уподобання",
-  prefRemote: "Повністю віддалена робота.",
-  prefEnglishOn:
-    "Англійська робоча мова й дзвінки англійською підходять.",
-  prefEnglishOff:
-    "Робоча мова й дзвінки — за умовами картки.",
-  prefEnglishCheck:
-    "Володію розмовною англійською: англійська робоча мова й дзвінки англійською не вважаються бар’єром",
-  experienceTitle: "Практичний досвід",
-  experienceText:
-    "Python, FastAPI, RAG, Qdrant, LLM-пайплайни, n8n, оцінка якості пошуку, hit@1 / hit@5, регресійні перевірки, класифікація та структурування даних.",
-  targetsTitle: "Цільові напрями",
-  targetsText:
-    "Python Developer",
-  profileHint:
-    "Невідомі умови завжди потребують перевірки. Ти можеш змінювати статус і висновок у кожній картці.",
   importTitle: "Перенести картки",
   importCount:
     "У файлі карток: {n}. Записи з наявним ID буде пропущено. Поточні дані збережуться.",
@@ -178,20 +155,61 @@ const uk = {
   barrierFormat: "Формат потребує перевірки: {v}",
   barrierSpoken: "Обов’язкова розмовна англійська",
   barrierLanguage: "Робоча мова: {v}",
-  barrierCountry: "Перевірити доступність зі своєї країни",
   qTasks: "Які завдання й обов’язкові вимоги?",
-  qFormat: "Робота повністю віддалена?",
-  qLanguageNative: "Яка мова використовується в роботі?",
   qLanguageAny: "Яка робоча мова?",
   qSalary: "Який бюджет і порядок оплати?",
-  qCountry: "Чи можна працювати з моєї країни?",
   qSpoken: "Чи обов’язкова розмовна англійська?",
   clarify: "Уточнити: {v}",
   nextClarify: "Уточнити умови в роботодавця",
   nextApply: "Підготувати адресний відгук",
-  skillLlm: "LLM-пайплайни",
-  skillEval: "Оцінка якості пошуку",
-  skillData: "Структуровані дані",
+  noProfile: "Профіль ще не заповнено",
+  fillProfile: "Заповнити профіль",
+  priorityText:
+    "— найбільше збігів за заповненими даними. Спершу перевір бар’єри, оплату й доступність для своєї країни.",
+  draftSkills: "Мої основні навички: {list}. ",
+  barrierCountry: "Перевірити доступність для країни: {v}",
+  qFormat: "Який формат роботи: віддалено, гібрид чи офіс?",
+  qLanguageList: "Чи можна працювати однією з цих мов: {v}?",
+  qCountry: "Чи наймаєте ви людей із цієї країни: {v}?",
+  qCountryAny: "З яких країн можна працювати?",
+  nextProfile: "Заповнити профіль, щоб оцінити позицію",
+  // profile screen
+  profileTitle: "Мій профіль",
+  profileIntro:
+    "За цим профілем застосунок оцінює позиції. Його можна змінити будь-коли. Ім’я, телефон, пошту й посилання не вказуй.",
+  profileError: "Профіль не прочитано: ",
+  profileSaved: "Профіль збережено",
+  profileSaveError: "Профіль не збережено: ",
+  profileGaps: "Заповни обов’язкові поля: {list}",
+  saveProfile: "Зберегти профіль",
+  pfHeadline: "Професія або посада",
+  pfRoles: "Які ролі шукаю (кожна з нового рядка, до 8)",
+  pfRolesShort: "Ролі",
+  pfSummary: "Коротко про досвід",
+  pfYears: "Років досвіду",
+  pfSkills: "Навички",
+  pfSkillsHint:
+    "Назву й інші написання застосунок шукає в тексті вакансії. Інші написання розділяй комою.",
+  pfSkillName: "Навичка",
+  pfAliases: "Інші написання",
+  pfLevel: "Рівень",
+  pfAddSkill: "Додати навичку",
+  pfLanguages: "Мови",
+  pfLanguageName: "Мова",
+  pfAddLanguage: "Додати мову",
+  pfWorkLevel: "Мови достатньо для роботи й дзвінків від рівня",
+  pfRemove: "Прибрати",
+  pfCountry: "Країна, звідки працюю",
+  pfCountryPick: "Обери країну",
+  pfCity: "Місто (необов’язково)",
+  pfFormats: "Формат роботи",
+  pfLevels: "Рівень посади",
+  pfSalary: "Мінімальна оплата (необов’язково)",
+  pfAmount: "Сума",
+  pfCurrency: "Валюта",
+  pfPeriod: "Період",
+  pfNotScored:
+    "Ролі, досвід, рівень посади й оплата зберігаються в профілі, але на відсоток збігу не впливають.",
 };
 
 export type Key = keyof typeof uk;
@@ -221,10 +239,6 @@ const en: Record<Key, string> = {
   heroSub: "From the first link to a paid project — all in one route.",
   addPosition: "Add position",
   criteria: "Your criteria",
-  fullyRemote: "Fully remote",
-  spokenOk: "Spoken EN — OK",
-  spokenNo: "Calls — to clarify",
-  focusSkills: "Python · AI · automation",
   profileLink: "Profile",
   statInWork: "In progress",
   statInWorkSub: "All opportunities in one place",
@@ -295,7 +309,6 @@ const en: Record<Key, string> = {
   draftTitle: "Draft of the first message",
   draftHello: "Hello! I am interested in the {title} position. ",
   draftExperience: "I have hands-on experience with {list}. ",
-  draftDefault: "I work with Python, FastAPI and LLM pipelines. ",
   draftNextStages: "Could you tell me what the next stages of selection are?",
   copied: "Message copied",
   copyManual: "Select and copy the text manually",
@@ -312,26 +325,6 @@ const en: Record<Key, string> = {
   scoreRow: "Match",
   skillsRow: "Skills",
   priority: "Priority to explore",
-  priorityText:
-    "— the most matches in the filled data. First check barriers, payment and availability from your country.",
-  profileTitle: "Your selection profile",
-  workFrom: "Working from your country",
-  preferences: "Preferences",
-  prefRemote: "Fully remote work.",
-  prefEnglishOn:
-    "English as the working language and calls in English are fine.",
-  prefEnglishOff:
-    "Working language and calls: by the terms on the card.",
-  prefEnglishCheck:
-    "I speak English: English as the working language and calls in English are not a barrier",
-  experienceTitle: "Hands-on experience",
-  experienceText:
-    "Python, FastAPI, RAG, Qdrant, LLM pipelines, n8n, search quality evaluation, hit@1 / hit@5, regression checks, data classification and structuring.",
-  targetsTitle: "Target roles",
-  targetsText:
-    "Python Developer",
-  profileHint:
-    "Unknown conditions always need checking. You can change the status and the verdict on every card.",
   importTitle: "Import cards",
   importCount:
     "Cards in the file: {n}. Records with an existing ID are skipped. Current data stays as is.",
@@ -360,20 +353,61 @@ const en: Record<Key, string> = {
   barrierFormat: "Work format needs checking: {v}",
   barrierSpoken: "Mandatory spoken English",
   barrierLanguage: "Working language: {v}",
-  barrierCountry: "Check availability from your country",
   qTasks: "What are the tasks and mandatory requirements?",
-  qFormat: "Is the work fully remote?",
-  qLanguageNative: "Which language is used at work?",
   qLanguageAny: "What is the working language?",
   qSalary: "What is the budget and the payment schedule?",
-  qCountry: "Can I work from my country?",
   qSpoken: "Is spoken English mandatory?",
   clarify: "Clarify: {v}",
   nextClarify: "Clarify the conditions with the employer",
   nextApply: "Prepare a tailored application",
-  skillLlm: "LLM pipelines",
-  skillEval: "Search quality evaluation",
-  skillData: "Structured data",
+  noProfile: "The profile is not filled in yet",
+  fillProfile: "Fill in the profile",
+  priorityText:
+    "— the most matches in the filled data. First check barriers, payment and availability for your country.",
+  draftSkills: "My main skills: {list}. ",
+  barrierCountry: "Check availability for: {v}",
+  qFormat: "What is the work format: remote, hybrid or office?",
+  qLanguageList: "Can I work in one of these languages: {v}?",
+  qCountry: "Do you hire people based in this country: {v}?",
+  qCountryAny: "Which countries can I work from?",
+  nextProfile: "Fill in the profile to assess the position",
+  // profile screen
+  profileTitle: "My profile",
+  profileIntro:
+    "The app assesses positions by this profile. You can change it at any time. Leave out your name, phone, e-mail and links.",
+  profileError: "Could not read the profile: ",
+  profileSaved: "Profile saved",
+  profileSaveError: "Could not save the profile: ",
+  profileGaps: "Fill in the required fields: {list}",
+  saveProfile: "Save profile",
+  pfHeadline: "Profession or position",
+  pfRoles: "Roles I look for (one per line, up to 8)",
+  pfRolesShort: "Roles",
+  pfSummary: "Experience in short",
+  pfYears: "Years of experience",
+  pfSkills: "Skills",
+  pfSkillsHint:
+    "The app looks for the name and the other spellings in the posting text. Separate other spellings with commas.",
+  pfSkillName: "Skill",
+  pfAliases: "Other spellings",
+  pfLevel: "Level",
+  pfAddSkill: "Add a skill",
+  pfLanguages: "Languages",
+  pfLanguageName: "Language",
+  pfAddLanguage: "Add a language",
+  pfWorkLevel: "A language is enough for work and calls from level",
+  pfRemove: "Remove",
+  pfCountry: "Country I work from",
+  pfCountryPick: "Choose a country",
+  pfCity: "City (optional)",
+  pfFormats: "Work format",
+  pfLevels: "Position level",
+  pfSalary: "Minimum pay (optional)",
+  pfAmount: "Amount",
+  pfCurrency: "Currency",
+  pfPeriod: "Period",
+  pfNotScored:
+    "Roles, experience, position level and pay are kept in the profile but do not change the match percentage.",
 };
 
 const dict: Record<Lang, Record<Key, string>> = { uk, en };
@@ -455,4 +489,21 @@ const fieldNames: Record<Lang, Record<string, string>> = {
 };
 export function fieldName(lang: Lang, key: string): string {
   return fieldNames[lang][key] ?? key;
+}
+
+// Labels of the profile keys (docs/profile/profile.schema.json).
+const profileLabels: Record<string, Record<Lang, string>> = {
+  основний: { uk: "Основна", en: "Core" },
+  робочий: { uk: "Робоча", en: "Working" },
+  базовий: { uk: "Базова", en: "Basic" },
+  native: { uk: "Рідна", en: "Native" },
+  remote: { uk: "Віддалено", en: "Remote" },
+  hybrid: { uk: "Гібрид", en: "Hybrid" },
+  office: { uk: "Офіс", en: "Office" },
+  hour: { uk: "за годину", en: "per hour" },
+  month: { uk: "за місяць", en: "per month" },
+  year: { uk: "за рік", en: "per year" },
+};
+export function profileLabel(lang: Lang, key: string): string {
+  return profileLabels[key]?.[lang] ?? key[0].toUpperCase() + key.slice(1);
 }

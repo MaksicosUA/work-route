@@ -1,4 +1,16 @@
-import { t, lv, type Key, type Lang } from "./i18n";
+import { t, lv, type Lang } from "./i18n";
+import {
+  countryLabel,
+  languageLabel,
+  languageLevels,
+  matchedSkills,
+  regionCovers,
+  speaks,
+  workingLanguages,
+  type Format,
+  type LanguageLevel,
+  type Profile,
+} from "./profile";
 export type P = { id: string; [key: string]: string };
 export const statuses = [
   "Новые",
@@ -31,99 +43,103 @@ export const fieldKeys = [
   "notes",
   "verdict",
 ];
-const skills: [string, RegExp][] = [
-  ["skillPython", /python|питон|пітон/i],
-  ["skillFastapi", /fastapi/i],
-  ["skillRag", /\brag\b|retrieval|qdrant/i],
-  ["skillLlm", /llm|openai|языков.*модел|мовн.*модел/i],
-  ["skillN8n", /n8n/i],
-  ["skillEval", /evaluat|hit@|оценк.*качеств|оцінк.*якост|rerank|bm25/i],
-  ["skillData", /json|pandas|структур|парсинг|scrap|etl/i],
-];
-// Skill names that are the same in every language.
-const plainSkills: Record<string, string> = {
-  skillPython: "Python",
-  skillFastapi: "FastAPI",
-  skillRag: "RAG",
-  skillN8n: "n8n",
-};
-// Russian or Ukrainian, in Russian, Ukrainian or English spelling.
-// The agent runner writes Ukrainian names ("Українська"), older cards use Russian ones.
-const nativeLanguage =
-  /рус|рос|укр|україн|\bru\b|\bua\b|\buk\b|russian|ukrainian/i;
-const english = /англ|english|\ben\b/i;
-// User settings that change the rules. Kept in localStorage, off by default.
-export type Prefs = { english: boolean };
-export const defaultPrefs: Prefs = { english: false };
+// App settings that change the rules; everything about the user is in the profile.
+// workLevel: from which level a language is enough for work and calls.
+export type Prefs = { workLevel: LanguageLevel };
+export const defaultPrefs: Prefs = { workLevel: "B2" };
 export function parsePrefs(saved: string | null): Prefs {
   try {
-    return { english: JSON.parse(saved ?? "{}")?.english === true };
+    const level = JSON.parse(saved ?? "{}")?.workLevel;
+    return languageLevels.includes(level) ? { workLevel: level } : defaultPrefs;
   } catch {
     return defaultPrefs;
   }
 }
-const okLanguage = (lang: string, prefs: Prefs) =>
-  nativeLanguage.test(lang) || (prefs.english && english.test(lang));
-// Countries that do not limit work from the user's country (Russian, Ukrainian, English).
+// Stored card values of the work format and the matching profile keys.
+export const formatKeys: Record<string, Format> = {
+  "Полностью remote": "remote",
+  Гибрид: "hybrid",
+  Офис: "office",
+};
+const UNKNOWN = "не указано";
+const known = (value: string | undefined) => !!value && value !== UNKNOWN;
+// Regions that do not limit where the user works from (Russian, Ukrainian, English).
 const openCountry =
   /любой|будь-як|без огранич|без обмеж|worldwide|anywhere|весь мир|весь світ/i;
-export function assess(p: P, prefs: Prefs = defaultPrefs, lang: Lang = "uk") {
-  const matches = skills
-    .filter(([, r]) => r.test(p.requirements || ""))
-    .map(([k]) => plainSkills[k] ?? t(lang, k as Key));
-  const barriers = [];
-  if (
-    p.format &&
-    p.format !== "не указано" &&
-    !/полностью remote/i.test(p.format)
-  )
-    barriers.push(t(lang, "barrierFormat", { v: lv(lang, p.format) }));
-  if (p.spoken === "Да" && !prefs.english)
-    barriers.push(t(lang, "barrierSpoken"));
-  if (
-    p.language &&
-    !okLanguage(p.language, prefs) &&
-    p.language !== "не указано"
-  )
-    barriers.push(t(lang, "barrierLanguage", { v: p.language }));
-  if (p.country && !openCountry.test(p.country) && p.country !== "не указано")
-    barriers.push(t(lang, "barrierCountry"));
+// This many matching skills give the full skills part of the score
+// (fewer if the profile has fewer).
+const fullMatch = 7;
+// Without a profile only the missing conditions are reported: nothing is assumed.
+export function assess(
+  p: P,
+  profile: Profile | null,
+  prefs: Prefs = defaultPrefs,
+  lang: Lang = "uk",
+) {
+  const matches = profile ? matchedSkills(p.requirements || "", profile) : [];
+  const barriers: string[] = [];
+  const formatOk = !!profile && profile.formats.includes(formatKeys[p.format]);
+  const languageOk =
+    !!profile &&
+    known(p.language) &&
+    speaks(profile, prefs.workLevel, p.language);
+  const english = !!profile && speaks(profile, prefs.workLevel, "English");
+  if (profile) {
+    if (known(p.format) && !formatOk)
+      barriers.push(t(lang, "barrierFormat", { v: lv(lang, p.format) }));
+    if (p.spoken === "Да" && !english) barriers.push(t(lang, "barrierSpoken"));
+    if (known(p.language) && !languageOk)
+      barriers.push(t(lang, "barrierLanguage", { v: p.language }));
+    if (
+      known(p.country) &&
+      !openCountry.test(p.country) &&
+      !regionCovers(p.country, profile)
+    )
+      barriers.push(
+        t(lang, "barrierCountry", { v: countryLabel(lang, profile) }),
+      );
+  }
   const missing = [
     "format",
     "language",
     "salary",
     "country",
-    ...(prefs.english ? [] : ["spoken"]),
-  ].filter((k) => !p[k] || p[k] === "не указано");
-  const score = Math.min(
-    100,
-    Math.round(
-      (matches.length / 7) * 70 +
-        (p.format === "Полностью remote" ? 15 : 0) +
-        (okLanguage(p.language || "", prefs) ? 15 : 0),
-    ),
+    ...(english ? [] : ["spoken"]),
+  ].filter((k) => !known(p[k]));
+  const needed = Math.min(fullMatch, profile?.skills.length ?? 0);
+  const score = Math.round(
+    (needed ? Math.min(1, matches.length / needed) * 70 : 0) +
+      (formatOk ? 15 : 0) +
+      (languageOk ? 15 : 0),
   );
-  const fit = barriers.length
-    ? "Нужно проверить"
-    : matches.length >= 2 && missing.length === 0
+  const fit =
+    profile &&
+    !barriers.length &&
+    !missing.length &&
+    matches.length >= Math.min(2, Math.max(1, needed))
       ? "Подходит"
       : "Нужно проверить";
+  const spokenList = profile
+    ? workingLanguages(profile, prefs.workLevel)
+        .map((l) => languageLabel(lang, l.name))
+        .join(", ")
+    : "";
+  const question: Record<string, () => string> = {
+    format: () => t(lang, "qFormat"),
+    language: () =>
+      spokenList
+        ? t(lang, "qLanguageList", { v: spokenList })
+        : t(lang, "qLanguageAny"),
+    salary: () => t(lang, "qSalary"),
+    country: () =>
+      profile
+        ? t(lang, "qCountry", { v: countryLabel(lang, profile) })
+        : t(lang, "qCountryAny"),
+    spoken: () => t(lang, "qSpoken"),
+  };
   const questions = [
     ...(!p.requirements ? [t(lang, "qTasks")] : []),
-    ...missing.map((k) =>
-      t(
-        lang,
-        (
-          {
-            format: "qFormat",
-            language: prefs.english ? "qLanguageAny" : "qLanguageNative",
-            salary: "qSalary",
-            country: "qCountry",
-            spoken: "qSpoken",
-          } as Record<string, Key>
-        )[k],
-      ),
-    ),
+    ...missing.map((k) => question[k]()),
     ...barriers.map((b) => t(lang, "clarify", { v: b })),
   ];
   return {
@@ -133,8 +149,9 @@ export function assess(p: P, prefs: Prefs = defaultPrefs, lang: Lang = "uk") {
     score,
     fit,
     questions,
-    next:
-      barriers.length || missing.length
+    next: !profile
+      ? t(lang, "nextProfile")
+      : barriers.length || missing.length
         ? t(lang, "nextClarify")
         : t(lang, "nextApply"),
   };

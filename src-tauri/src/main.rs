@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod db;
+mod profile;
 use serde_json::Value;
 use std::{
     fs,
@@ -27,6 +28,18 @@ fn delete_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
 #[tauri::command]
 fn import_positions(app: tauri::AppHandle, json: String) -> Result<usize, String> {
     db::import(&mut connection(&app)?, &json)
+}
+fn profile_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join("profile.json"))
+}
+#[tauri::command]
+fn load_profile(app: tauri::AppHandle) -> Result<Option<Value>, String> {
+    profile::load(&profile_path(&app)?)
+}
+#[tauri::command]
+fn save_profile(app: tauri::AppHandle, profile: Value) -> Result<(), String> {
+    profile::save(&profile_path(&app)?, &profile)
 }
 #[tauri::command]
 fn export_backup(app: tauri::AppHandle) -> Result<String, String> {
@@ -84,6 +97,8 @@ fn main() {
             save_position,
             delete_position,
             import_positions,
+            load_profile,
+            save_profile,
             export_backup,
             open_source
         ])

@@ -37,73 +37,19 @@ import {
   fieldName,
   langs,
   parseLang,
+  profileLabel,
   type Key,
   type Lang,
 } from "./i18n";
-// Sample cards. Stored values (kind, format, status, spoken, "не указано")
-// stay canonical; only the free text follows the interface language.
-function demoCards(lang: Lang): P[] {
-  const uk = lang === "uk";
-  return [
-    {
-      id: "demo1",
-      company: uk ? "Приклад · AI-продукт" : "Sample · AI product",
-      title: "AI Automation Engineer",
-      kind: "Вакансия",
-      format: "Полностью remote",
-      country: uk ? "Без обмежень" : "Worldwide",
-      language: uk ? "Українська" : "Ukrainian",
-      spoken: "Нет",
-      requirements: uk
-        ? "Python, FastAPI, n8n, LLM, JSON. Автоматизація внутрішніх процесів."
-        : "Python, FastAPI, n8n, LLM, JSON. Internal process automation.",
-      salary: "не указано",
-      status: "Подходит",
-      next: uk
-        ? "Уточнити бюджет і підготувати відгук"
-        : "Clarify the budget and prepare an application",
-      due: "",
-      url: "",
-    },
-    {
-      id: "demo2",
-      company: uk ? "Приклад · Фриланс-проєкт" : "Sample · Freelance project",
-      title: uk ? "RAG-пошук у базі знань" : "RAG search over a knowledge base",
-      kind: "Проект",
-      format: "Полностью remote",
-      country: uk ? "Весь світ" : "Anywhere",
-      language: uk ? "Українська" : "Ukrainian",
-      spoken: "Нет",
-      requirements:
-        "Python, FastAPI, RAG, Qdrant, BM25, rerank, evaluation, JSON",
-      salary: "не указано",
-      status: "Нужно подать заявку",
-      next: uk
-        ? "Уточнити обсяг бази й критерії приймання"
-        : "Clarify the knowledge base size and acceptance criteria",
-      url: "",
-    },
-    {
-      id: "demo3",
-      company: uk ? "Приклад · Дослідницька команда" : "Sample · Research team",
-      title: "LLM Evaluation Specialist",
-      kind: "Вакансия",
-      format: "Полностью remote",
-      country: uk ? "ЄС" : "EU",
-      language: uk ? "Англійська" : "English",
-      spoken: "Да",
-      requirements: uk
-        ? "Python, LLM evaluation, аналіз структурованих даних"
-        : "Python, LLM evaluation, structured data analysis",
-      salary: "не указано",
-      status: "Нужно проверить",
-      next: uk
-        ? "Перевірити мову й географію найму"
-        : "Check the language and hiring regions",
-      url: "",
-    },
-  ];
-}
+import {
+  countryLabel,
+  emptyProfile,
+  languageLabel,
+  workingLanguages,
+  type Profile,
+} from "./profile";
+import { demoCards, demoProfile } from "./demo";
+import ProfileForm from "./ProfileForm";
 const ALL = "all";
 export default function App() {
   const [rows, setRows] = useState<P[]>([]),
@@ -118,7 +64,8 @@ export default function App() {
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
-    [profile, setProfile] = useState(false),
+    [profileOpen, setProfileOpen] = useState(false),
+    [profile, setProfile] = useState<Profile | null>(null),
     [importPreview, setImportPreview] = useState<P[] | null>(null),
     [deleteId, setDeleteId] = useState<string | null>(null),
     [zoom, setZoom] = useState(() => parseZoom(localStorage.getItem("zoom"))),
@@ -126,7 +73,7 @@ export default function App() {
       parsePrefs(localStorage.getItem("prefs")),
     ),
     [lang, setLang] = useState<Lang>(() =>
-      parseLang(localStorage.getItem("lang")),
+      parseLang(localStorage.getItem("lang"), navigator.language),
     );
   const t = (key: Key, vars?: Record<string, string | number>) =>
     translate(lang, key, vars);
@@ -144,8 +91,30 @@ export default function App() {
       setLoading(false);
     }
   }
+  async function loadProfile() {
+    try {
+      setProfile(await invoke<Profile | null>("load_profile"));
+    } catch (e) {
+      setMsg(t("profileError") + String(e));
+    }
+  }
+  async function saveProfile(next: Profile, nextPrefs: Prefs) {
+    setBusy(true);
+    try {
+      await invoke("save_profile", { profile: next });
+      setProfile(next);
+      setPrefs(nextPrefs);
+      setProfileOpen(false);
+      setMsg(t("profileSaved"));
+    } catch (e) {
+      setMsg(t("profileSaveError") + String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     load();
+    loadProfile();
     // The agent runner adds cards straight into the database, so the list is
     // re-read every minute and whenever the window gets focus again.
     const refresh = () => load("auto");
@@ -198,7 +167,7 @@ export default function App() {
         setEdit(null);
         setDetail(null);
         setCompare(false);
-        setProfile(false);
+        setProfileOpen(false);
         setImportPreview(null);
         setDeleteId(null);
       }
@@ -207,6 +176,9 @@ export default function App() {
     return () => document.removeEventListener("keydown", close);
   }, [busy]);
   const data = demo ? demoCards(lang) : rows;
+  // The samples have a sample profile until there is a real one.
+  const active = profile ?? (demo ? demoProfile(lang) : null);
+  const review = (p: P) => assess(p, active, prefs, lang);
   const shown = data.filter(
     (p) =>
       (view === ALL || p.status === view) &&
@@ -220,7 +192,14 @@ export default function App() {
     t("draftHello", { title: p.title }) +
     (a.matches.length
       ? t("draftExperience", { list: a.matches.join(", ") })
-      : t("draftDefault")) +
+      : active?.skills.length
+        ? t("draftSkills", {
+            list: active.skills
+              .slice(0, 3)
+              .map((x) => x.name)
+              .join(", "),
+          })
+        : "") +
     (a.questions.slice(0, 3).join(" ") || t("draftNextStages"));
   async function save(p: P) {
     setBusy(true);
@@ -359,7 +338,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebottom">
-          <button onClick={() => setProfile(true)}>
+          <button onClick={() => setProfileOpen(true)}>
             <Settings2 size={17} /> {t("profileButton")}
           </button>
           <div className="zoomctl" title="Ctrl + / Ctrl − / Ctrl 0">
@@ -451,12 +430,30 @@ export default function App() {
           <span>
             <span className="online" /> {t("criteria")}
           </span>
-          <b>{t("fullyRemote")}</b>
-          <b>{prefs.english ? "Рабочий язык · EN" : "Рабочий язык"}</b>
-          <b>{prefs.english ? t("spokenOk") : t("spokenNo")}</b>
-          <span className="muted">{t("focusSkills")}</span>
-          <button onClick={() => setProfile(true)}>
-            {t("profileLink")} <ArrowUpRight size={14} />
+          {active ? (
+            <>
+              <b>
+                {active.formats.map((f) => profileLabel(lang, f)).join(" / ")}
+              </b>
+              <b>
+                {workingLanguages(active, prefs.workLevel)
+                  .map((l) => languageLabel(lang, l.name))
+                  .join(" / ") || lv("")}
+              </b>
+              <b>{countryLabel(lang, active)}</b>
+              <span className="muted">
+                {[
+                  active.headline,
+                  ...active.skills.slice(0, 3).map((x) => x.name),
+                ].join(" · ")}
+              </span>
+            </>
+          ) : (
+            <span className="muted">{t("noProfile")}</span>
+          )}
+          <button onClick={() => setProfileOpen(true)}>
+            {profile ? t("profileLink") : t("fillProfile")}{" "}
+            <ArrowUpRight size={14} />
           </button>
         </div>
         <section className="stats">
@@ -589,7 +586,7 @@ export default function App() {
           )}
           <div className="cards">
             {shown.map((p) => {
-              const a = assess(p, prefs, lang);
+              const a = review(p);
               return (
                 <article className="card" key={p.id}>
                   <div className="cardtop">
@@ -797,7 +794,7 @@ export default function App() {
                   type="button"
                   className="secondary"
                   onClick={() => {
-                    const a = assess(edit, prefs, lang);
+                    const a = review(edit);
                     setEdit({
                       ...edit,
                       status: a.fit,
@@ -818,7 +815,7 @@ export default function App() {
       )}
       {detail &&
         (() => {
-          const a = assess(detail, prefs, lang);
+          const a = review(detail);
           return (
             <div className="overlay">
               <section role="dialog" aria-modal="true" className="modal">
@@ -993,11 +990,9 @@ export default function App() {
                             .map((p) => (
                               <td key={p.id}>
                                 {k === "score"
-                                  ? assess(p, prefs, lang).score + "%"
+                                  ? review(p).score + "%"
                                   : k === "skills"
-                                    ? assess(p, prefs, lang).matches.join(
-                                        ", ",
-                                      ) || lv("")
+                                    ? review(p).matches.join(", ") || lv("")
                                     : lv(p[k])}
                               </td>
                             ))}
@@ -1012,11 +1007,8 @@ export default function App() {
                     {
                       [...data]
                         .filter((p) => selected.includes(p.id))
-                        .sort(
-                          (a, b) =>
-                            assess(b, prefs, lang).score -
-                            assess(a, prefs, lang).score,
-                        )[0]?.title
+                        .sort((a, b) => review(b).score - review(a).score)[0]
+                        ?.title
                     }{" "}
                     {t("priorityText")}
                   </p>
@@ -1026,38 +1018,26 @@ export default function App() {
           </section>
         </div>
       )}
-      {profile && (
+      {profileOpen && (
         <div className="overlay">
-          <section role="dialog" aria-modal="true" className="modal">
+          <section role="dialog" aria-modal="true" className="modal wide">
             <div className="modalhead">
               <h2>{t("profileTitle")}</h2>
-              <button aria-label={t("close")} onClick={() => setProfile(false)}>
+              <button
+                aria-label={t("close")}
+                onClick={() => setProfileOpen(false)}
+              >
                 <X />
               </button>
             </div>
-            <p>{t("workFrom")}</p>
-            <div className="nextbox">
-              <b>{t("preferences")}</b>
-              <p>
-                {t("prefRemote")}{" "}
-                {prefs.english ? t("prefEnglishOn") : t("prefEnglishOff")}
-              </p>
-              <label className="prefcheck">
-                <input
-                  type="checkbox"
-                  checked={prefs.english}
-                  onChange={(e) =>
-                    setPrefs({ ...prefs, english: e.target.checked })
-                  }
-                />
-                {t("prefEnglishCheck")}
-              </label>
-            </div>
-            <h3>{t("experienceTitle")}</h3>
-            <p>{t("experienceText")}</p>
-            <h3>{t("targetsTitle")}</h3>
-            <p>{t("targetsText")}</p>
-            <p className="hint">{t("profileHint")}</p>
+            <ProfileForm
+              initial={profile ?? emptyProfile()}
+              prefs={prefs}
+              lang={lang}
+              busy={busy}
+              onSave={saveProfile}
+              onError={setMsg}
+            />
           </section>
         </div>
       )}

@@ -1564,6 +1564,47 @@ input[type="checkbox"] {
 .prefcheck input {
   margin-top: 3px;
 }
+.prefcheck select {
+  margin-left: auto;
+}
+.profilerow {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.profilerow.skillrow {
+  grid-template-columns: 1.4fr 0.9fr 2fr auto;
+}
+.profilerow input,
+.profilerow select,
+.prefcheck select {
+  min-width: 0;
+  background: #0e1822;
+  border: 1px solid #304757;
+  border-radius: 6px;
+  padding: 9px 11px;
+  color: #dceaf4;
+  font-size: 13px;
+}
+.rowremove {
+  background: none;
+  border: 0;
+  color: #8fa9ba;
+  padding: 0 6px;
+}
+.checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 13px;
+}
+.checkrow label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid #89e1c5;
