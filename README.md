@@ -41,7 +41,7 @@ Work Route is one part of a personal job search system. Each part lives in its o
 | Part | Repository | Role |
 |---|---|---|
 | Work Route | this one | Interface and database of job and project cards. Statuses, assessment and applications are managed here. |
-| Agent Feeds | `agent-runner` | Engine for scheduled agent tasks. Searches the web through SeekRelay with a local language model, selects and formats the results. |
+| Agent Feeds | [`agent-runner`](https://github.com/MaksicosUA/agent-runner) | Engine for scheduled agent tasks. Searches the web through SeekRelay with a local language model, selects and formats the results. |
 | Knowledge Vault + `knowledge-service` | `PK-AMS` | Markdown notes. The agent reads the skills profile and the resume from it and writes the technology radar into it. |
 | Scheduler (n8n) | separate server | Sends the runner a tick every 15 minutes. The runner decides which task is due and starts it. |
 
@@ -132,3 +132,7 @@ For development use `npm run tauri dev`. Plain `npm run dev` opens only the inte
 Interface texts are in `src/i18n.ts`: one dictionary per language with the same keys, so a missing translation fails the TypeScript check.
 
 The package is not signed with a repository key; it is a local install file. The checks of version 1.0.0 are described in [VERIFICATION.md](VERIFICATION.md).
+
+## License
+
+[MIT](LICENSE)

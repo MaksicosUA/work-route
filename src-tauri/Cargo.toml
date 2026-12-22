@@ -3,6 +3,7 @@ name = "work-route"
 version = "1.5.0"
 description = "Offline job-search workspace"
 authors = ["Work Route"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.88"
 
