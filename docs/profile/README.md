@@ -9,7 +9,7 @@ One file describes the user for both Work Route and the agent runner (`agent-run
 
 `~/.local/share/com.max.workroute/profile.json`, next to the Work Route database.
 
-- **Work Route owns the file.** It creates it (from a CV or by hand), edits it and writes it as a whole: a temporary file in the same folder, then a rename, so a reader never sees half a file. UTF-8, 2-space indent, final newline, at most 64 KiB.
+- **Work Route owns the file.** It creates it (from a CV or by hand), edits it and writes it as a whole: a temporary file in the same folder, then a rename, so a reader never sees half a file. The previous version stays as `profile.json.bak`. UTF-8, 2-space indent, final newline, at most 64 KiB.
 - **The agent runner only reads it.** It takes the path from its `runner.yaml` (key `workroute.profile`) and never writes the file. When it parses a CV it returns a draft; the app shows the draft and saves it only after the user confirms.
 
 ## Version
@@ -34,7 +34,7 @@ One file describes the user for both Work Route and the agent runner (`agent-run
 | `levels` | yes | 1–5 of `intern`, `junior`, `middle`, `senior`, `lead` |
 | `salary_floor` | no | `amount`, `currency` (ISO 4217, e.g. `USD`), `period` (`hour`, `month`, `year`), or null |
 
-Skill names use the same characters as the skills table of the Vault profile note: no `[ ] { } < > | # \` or backticks, not only spaces. Duplicate skill names (case-insensitive) cannot be expressed in JSON Schema; both readers reject them.
+Skill names use the same characters as the skills table of the Vault profile note: no `[ ] { } < > | # \` or backticks, not only spaces. Duplicate skill names (case-insensitive) cannot be expressed in JSON Schema; both readers reject them. In Work Route the same checks are in `src-tauri/src/profile.rs`.
 
 ## Keys, not labels
 
@@ -44,6 +44,7 @@ Skill levels (`основний`, `робочий`, `базовий`), language 
 
 The file never holds a name, e-mail, phone, postal address, profile links or handles. JSON Schema cannot check that, so:
 
+- the app refuses to save a profile with an e-mail address, a link or a phone number;
 - the CV parser drops contacts before it returns a draft;
 - the runner applies its personal-data check to every string when it reads the file and refuses a profile that contains contact data;
 - the profile only goes to the local model as context, never into search queries.
@@ -52,7 +53,7 @@ The file never holds a name, e-mail, phone, postal address, profile links or han
 
 Planned steps (see the agent runner's `docs/search-profiles-plan.md`, stage P):
 
-1. **P2.** The Work Route “Profile” screen shows and edits the file; the assessment takes skills, location and formats from it. The first file is seeded from the current values.
+1. **P2, done in 1.5.0.** The Work Route “My profile” screen shows and edits the file; the assessment takes skills, languages, country and formats from it. Without a file nothing about the user is assumed.
 2. **P3.** The runner reads the file for the `jobs` task.
 3. **P4.** The runner parses a PDF CV with the local model in its single queue and returns a draft.
 4. **P5.** “Upload CV (PDF)” in Work Route: draft, review screen with changed fields highlighted, save.

@@ -1,6 +1,6 @@
 # Work Route
 
-A desktop app for a remote job and freelance project search. Tauri 2 + React + SQLite (rusqlite). Dark interface in Ukrainian or English, local data, no accounts or subscriptions. The internet is only needed to open a source link in your regular browser.
+A desktop app for a job and freelance project search in any profession. Tauri 2 + React + SQLite (rusqlite). Dark interface in Ukrainian or English, local data, no accounts or subscriptions. The internet is only needed to open a source link in your regular browser.
 
 The app does not search the web itself. It is the interface and the card database. New job postings are added to the database by a search agent from a companion project, see [Works together with](#works-together-with).
 
@@ -13,12 +13,24 @@ The app does not search the web itself. It is the interface and the card databas
 - A draft first message with copy to clipboard. Nothing is ever sent to employers.
 - A separate sample mode. A sample becomes a real record only after “Edit and save as mine”.
 - JSON import and a JSON backup to the Downloads folder.
-- Interface language: Ukrainian (default) or English, switched with **UA | EN** at the bottom of the sidebar.
+- Interface language: Ukrainian or English, switched with **UA | EN** at the bottom of the sidebar. The first start follows the system language.
 - Interface zoom from 90 to 200 %: the “Zoom − 100% +” control at the bottom of the sidebar, or Ctrl + / Ctrl − / Ctrl 0.
-- The **I speak English** setting in “My profile and criteria”. Off by default: English as the working language and mandatory spoken English count as barriers. When it is on, the assessment no longer treats them as barriers. Untick it to go back. The setting changes only the assessment in the app; what the search agent looks for is defined by its own prompt.
+- **My profile**: the profession, target roles, skills with other spellings, languages with levels, country, work formats, position levels and minimum pay. Nothing about the user is in the code: without a profile the app assumes nothing and offers to fill it in.
 - The card list refreshes by itself: at start, after an import, every minute and when the window gets focus again. The **Refresh** button in the header re-reads the database at once.
 
-Language, zoom and the English setting are kept between launches.
+Interface language, zoom and the language level that is enough for work are kept between launches.
+
+### How the profile is used
+
+| Profile part | Effect on the assessment |
+|---|---|
+| Skills and their other spellings | Looked for in the posting text as whole words. Matches give up to 70 points: all of them, or seven if the profile has more |
+| Work formats | An accepted format gives 15 points, any other one is a barrier |
+| Languages | A working language you know well enough gives 15 points, any other one is a barrier. “Well enough” is a setting on the same screen, B2 by default. Names are recognised in Ukrainian, Russian and English. The spoken English field of a card is checked against your English level |
+| Country | A hiring region without your country is a barrier. “Worldwide” always fits, “EU” fits the member states |
+| Roles, experience, position levels, minimum pay | Kept in the profile, not part of the percentage |
+
+What the search agent looks for is still set by its own prompt and notes; reading this profile is its next planned step.
 
 The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
 
@@ -72,7 +84,7 @@ Some card values are stored in their original Russian form: statuses (`Новы�
 The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.4.0_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.5.0_amd64.deb"
 ```
 
 A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
@@ -80,6 +92,8 @@ A new version installs over the old one; the database and settings are kept. The
 ## Where the data is
 
 Database: `~/.local/share/com.max.workroute/work-route.sqlite3` (or `$XDG_DATA_HOME/com.max.workroute/` when that variable is set). The identifier `com.max.workroute` in `src-tauri/tauri.conf.json` defines this folder. Do not change it: the app would stop seeing the existing database while the runner kept writing to the old one.
+
+The profile is `profile.json` in the same folder. The app writes it as a whole and keeps the previous version as `profile.json.bak`. Contacts are refused: no e-mail, phone or links.
 
 SQLite runs in WAL mode, so do not copy only the main database file while the app is running. Use the **Backup** button, which saves a consistent JSON file to the Downloads folder, or copy the database with the SQLite backup API.
 
