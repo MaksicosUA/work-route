@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { assess, nextZoom, parseZoom, parsePrefs } from "../src/model.ts";
+import {
+  assess,
+  isDrag,
+  movedTo,
+  nextZoom,
+  parseZoom,
+  parsePrefs,
+  statuses,
+} from "../src/model.ts";
 import { t, lv, parseLang, fieldName, profileLabel } from "../src/i18n.ts";
 import {
   cleanProfile,
@@ -246,4 +254,18 @@ test("the interface language is the saved one, then the system one", () => {
   assert.equal(parseLang(null, "uk-UA"), "uk");
   assert.equal(parseLang(null, "de-DE"), "en");
   assert.equal(parseLang(null), "en");
+});
+test("a card moves to another stage and keeps everything else", () => {
+  const card = { id: "1", title: "Python", status: "Новые", notes: "x" };
+  assert.deepEqual(movedTo(card, "Подходит"), { ...card, status: "Подходит" });
+  assert.equal(card.status, "Новые");
+  assert.equal(movedTo(card, "Новые"), null, "nothing to save");
+  assert.equal(movedTo(card, "all"), null, "not a stage");
+  const odd = { ...card, status: "старий етап" };
+  assert.equal(movedTo(odd, statuses[0])?.status, "Новые");
+});
+test("a trembling hand is a click, not a drag", () => {
+  assert.equal(isDrag(4, -4), false);
+  assert.equal(isDrag(0, 7), true);
+  assert.equal(isDrag(-6, 6), true);
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type PointerEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
@@ -25,6 +25,8 @@ import {
   assess,
   fieldKeys,
   statuses,
+  movedTo,
+  isDrag,
   parseZoom,
   nextZoom,
   parsePrefs,
@@ -51,6 +53,8 @@ import {
 import { demoCards, demoProfile } from "./demo";
 import ProfileForm from "./ProfileForm";
 const ALL = "all";
+type Drag = { p: P; x: number; y: number; over: string | null };
+type Undo = { text: string; id: string; from: string };
 export default function App() {
   const [rows, setRows] = useState<P[]>([]),
     [demo, setDemo] = useState(false),
@@ -62,6 +66,8 @@ export default function App() {
     [detail, setDetail] = useState<P | null>(null),
     [compare, setCompare] = useState(false),
     [msg, setMsg] = useState(""),
+    [drag, setDrag] = useState<Drag | null>(null),
+    [undo, setUndo] = useState<Undo | null>(null),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
     [profileOpen, setProfileOpen] = useState(false),
@@ -79,6 +85,11 @@ export default function App() {
     translate(lang, key, vars);
   const lv = (value: string | undefined) => valueLabel(lang, value);
   const fileInput = useRef<HTMLInputElement>(null);
+  // A drag outlives renders, and the list may be re-read in the middle of it.
+  const latest = useRef(rows);
+  latest.current = rows;
+  const endDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => endDrag.current?.(), []);
   // mode "auto" is the silent background refresh: no toast, errors stay quiet
   async function load(mode: "start" | "manual" | "auto" = "start") {
     try {
@@ -201,6 +212,83 @@ export default function App() {
           })
         : "") +
     (a.questions.slice(0, 3).join(" ") || t("draftNextStages"));
+  async function moveTo(id: string, status: string, canUndo = true) {
+    const now = latest.current.find((x) => x.id === id);
+    const next = now && movedTo(now, status);
+    if (!now || !next) return;
+    setBusy(true);
+    try {
+      await invoke("save_position", { position: next });
+      setRows((old) => old.map((x) => (x.id === id ? next : x)));
+      const text = t("movedTo", { title: next.title, stage: lv(status) });
+      setMsg(text);
+      setUndo(canUndo ? { text, id, from: now.status } : null);
+    } catch (e) {
+      setMsg(t("saveError") + String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Pointer events instead of the drag and drop of the browser: a card can be
+  // taken by its title too, which is a button.
+  function startDrag(e: PointerEvent, p: P) {
+    if (demo || busy || e.button !== 0 || e.pointerType === "touch") return;
+    if ((e.target as Element).closest("input, select")) return;
+    endDrag.current?.();
+    const { clientX: x0, clientY: y0, pointerId } = e;
+    let over: string | null = null;
+    let active = false;
+    const move = (m: globalThis.PointerEvent) => {
+      if (m.pointerId !== pointerId) return;
+      if (!active) {
+        if (!isDrag(m.clientX - x0, m.clientY - y0)) return;
+        active = true;
+        window.getSelection()?.removeAllRanges();
+        document.body.classList.add("dragging");
+      }
+      const stage = document
+        .elementFromPoint(m.clientX, m.clientY)
+        ?.closest("[data-stage]");
+      over = stage?.getAttribute("data-stage") ?? null;
+      setDrag({ p, x: m.clientX, y: m.clientY, over });
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", end);
+      document.removeEventListener("keydown", escape, true);
+      document.body.classList.remove("dragging");
+      endDrag.current = null;
+      setDrag(null);
+    };
+    const up = (u: globalThis.PointerEvent) => {
+      if (u.pointerId !== pointerId) return;
+      const target = active ? over : null;
+      if (active) {
+        // The release over the same button would count as a click on it.
+        const swallow = (c: MouseEvent) => {
+          c.preventDefault();
+          c.stopPropagation();
+        };
+        window.addEventListener("click", swallow, true);
+        setTimeout(() => window.removeEventListener("click", swallow, true));
+      }
+      end();
+      if (target) moveTo(p.id, target);
+    };
+    const escape = (k: KeyboardEvent) => {
+      if (k.key !== "Escape" || !active) return;
+      k.stopPropagation();
+      end();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", end);
+    document.addEventListener("keydown", escape, true);
+    endDrag.current = end;
+  }
   async function save(p: P) {
     setBusy(true);
     try {
@@ -322,7 +410,12 @@ export default function App() {
           {[ALL, ...statuses].map((s, i) => (
             <button
               key={s}
-              className={view === s ? "active" : ""}
+              data-stage={s === ALL ? undefined : s}
+              className={
+                (view === s ? "active" : "") +
+                (drag && s !== ALL && s !== drag.p.status ? " target" : "") +
+                (drag?.over === s && s !== drag.p.status ? " over" : "")
+              }
               onClick={() => setView(s)}
             >
               <span className={"navicon c" + i}>
@@ -588,7 +681,15 @@ export default function App() {
             {shown.map((p) => {
               const a = review(p);
               return (
-                <article className="card" key={p.id}>
+                <article
+                  className={
+                    "card" +
+                    (demo ? "" : " movable") +
+                    (drag?.p.id === p.id ? " lifted" : "")
+                  }
+                  key={p.id}
+                  onPointerDown={(e) => startDrag(e, p)}
+                >
                   <div className="cardtop">
                     <input
                       aria-label={t("compareItem", { title: p.title })}
@@ -607,7 +708,7 @@ export default function App() {
                       {lv(p.company)}
                       <small>{lv(p.kind)}</small>
                     </span>
-                    <span
+                    <select
                       className={
                         "badge " +
                         (p.status === "Подходит"
@@ -616,9 +717,21 @@ export default function App() {
                             ? "amber"
                             : "")
                       }
+                      aria-label={t("stageOf", { title: p.title })}
+                      title={demo ? undefined : t("stageMenuHint")}
+                      disabled={demo || busy}
+                      value={p.status}
+                      onChange={(e) => moveTo(p.id, e.target.value)}
                     >
-                      {lv(p.status)}
-                    </span>
+                      {(statuses.includes(p.status)
+                        ? statuses
+                        : [p.status, ...statuses]
+                      ).map((s) => (
+                        <option key={s} value={s}>
+                          {lv(s)}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <button className="cardtitle" onClick={() => setDetail(p)}>
                     {p.title}
@@ -685,9 +798,31 @@ export default function App() {
           <span>{t("footer")}</span>
         </footer>
       </main>
+      {drag && (
+        <div
+          className="dragghost"
+          style={{ left: drag.x + 14, top: drag.y + 10 }}
+        >
+          <b>{drag.p.title}</b>
+          <small>
+            {drag.over && drag.over !== drag.p.status
+              ? "→ " + lv(drag.over)
+              : t("dropHint")}
+          </small>
+        </div>
+      )}
       {msg && (
         <div role="status" className="toast">
           {msg}
+          {undo?.text === msg && (
+            <button
+              className="undo"
+              disabled={busy}
+              onClick={() => moveTo(undo.id, undo.from, false)}
+            >
+              {t("undoMove")}
+            </button>
+          )}
           <button aria-label={t("closeToast")} onClick={() => setMsg("")}>
             <X size={16} />
           </button>

@@ -23,6 +23,11 @@ export const statuses = [
   "Отказ",
   "Оплачиваемая работа",
 ];
+// The same card in another stage, or null when there is nothing to change.
+export const movedTo = (p: P, status: string): P | null =>
+  statuses.includes(status) && p.status !== status ? { ...p, status } : null;
+// A press becomes a drag only after a few pixels, so a plain click stays one.
+export const isDrag = (dx: number, dy: number) => Math.hypot(dx, dy) > 6;
 // Card fields in form order; labels live in i18n.ts (fieldName).
 export const fieldKeys = [
   "company",

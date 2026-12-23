@@ -1617,3 +1617,78 @@ textarea {
 button:hover {
   filter: brightness(1.12);
 }
+/* Moving a card: drag it to a stage in the sidebar, or use the badge menu. */
+select.badge {
+  appearance: none;
+  border: 0;
+  max-width: 150px;
+  text-overflow: ellipsis;
+  font-family: inherit;
+  cursor: pointer;
+}
+select.badge.badge:enabled {
+  padding-right: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%2390a6b8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+}
+select.badge:hover:not(:disabled),
+select.badge:focus-visible {
+  outline: 1px solid var(--mint);
+}
+select.badge:disabled {
+  opacity: 1;
+  cursor: default;
+}
+select.badge option {
+  background: var(--panel);
+  color: var(--text);
+}
+.card.movable,
+.card.movable .cardtitle {
+  cursor: grab;
+}
+.card.lifted {
+  opacity: 0.45;
+}
+body.dragging,
+body.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+nav button.target {
+  box-shadow: inset 0 0 0 1px #35505a;
+}
+nav button.over {
+  background: #22473a;
+  color: #dffbf0;
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+.dragghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--mint);
+  box-shadow: 0 8px 24px #0008;
+}
+.dragghost b,
+.dragghost small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dragghost small {
+  margin-top: 4px;
+  color: var(--mint);
+}
+.toast .undo {
+  margin-left: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}

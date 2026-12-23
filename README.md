@@ -8,6 +8,7 @@ The app does not search the web itself. It is the interface and the card databas
 
 - Card fields: source link, company, role, publication date, type, work format, country, working language, spoken English, requirements, salary or budget, status, next step and its date, risks, notes and a manual verdict override.
 - Nine status views, search, and a job/project filter.
+- Move a card to another status by dragging it to the list on the left, or with the status menu on the card. The message after a move has an **Undo** button.
 - Rule-based assessment with an explanation: skills, barriers, unknown conditions, questions for the employer and the next step.
 - Comparison of selected cards and a priority based on the filled data.
 - A draft first message with copy to clipboard. Nothing is ever sent to employers.
@@ -84,7 +85,7 @@ Some card values are stored in their original Russian form: statuses (`Новы�
 The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.5.0_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.6.0_amd64.deb"
 ```
 
 A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
