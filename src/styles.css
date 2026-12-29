@@ -1692,3 +1692,59 @@ nav button.over {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The posting check: a label on the card and the reasons in the open card. */
+.checkrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.checkrow button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #8fdabf;
+  font-size: 11px;
+}
+.checklabel {
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 10px;
+  background: #243754;
+  color: #aec9f4;
+}
+.checklabel.open {
+  background: #22473a;
+  color: #a1e4bd;
+}
+.checklabel.closed {
+  background: #4d2830;
+  color: #f5b5bd;
+}
+.checklabel.doubtful {
+  background: #463822;
+  color: #ebca91;
+}
+.checkbox {
+  margin-top: 18px;
+}
+.checkbox blockquote {
+  margin: 6px 0;
+  padding: 6px 12px;
+  border-left: 3px solid #355454;
+  overflow-wrap: anywhere;
+}
+.checkbox .fact {
+  opacity: 0.85;
+  margin: 4px 0;
+}
+.checkactions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.archivenav {
+  margin-top: 8px;
+}

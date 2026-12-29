@@ -1,5 +1,5 @@
-use rusqlite::{params, Connection};
-use serde_json::Value;
+use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::{json, Value};
 use std::{fs, path::Path, time::Duration};
 
 pub fn open(path: &Path) -> Result<Connection, String> {
@@ -11,7 +11,39 @@ pub fn open(path: &Path) -> Result<Connection, String> {
         .map_err(|e| e.to_string())?;
     conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS positions(id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);")
         .map_err(|e| e.to_string())?;
+    check_tables(&conn)?;
     Ok(conn)
+}
+// The tables of the posting check (docs/vacancy-check). The agent runner writes `checks` and
+// `posting_texts` and removes requests; everything else is written here.
+fn check_tables(conn: &Connection) -> Result<(), String> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS check_requests(position_id TEXT PRIMARY KEY NOT NULL, requested_at TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, position_id TEXT NOT NULL, first_at TEXT NOT NULL, checked_at TEXT NOT NULL, data TEXT NOT NULL);
+         CREATE INDEX IF NOT EXISTS checks_by_position ON checks(position_id, id);
+         CREATE TABLE IF NOT EXISTS posting_texts(position_id TEXT NOT NULL, url TEXT NOT NULL, saved_at TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY(position_id, url));
+         CREATE TABLE IF NOT EXISTS kept(position_id TEXT PRIMARY KEY NOT NULL);
+         CREATE TABLE IF NOT EXISTS status_log(id INTEGER PRIMARY KEY AUTOINCREMENT, position_id TEXT NOT NULL, previous TEXT, status TEXT NOT NULL, changed_at TEXT NOT NULL);",
+    )
+    .map_err(|e| e.to_string())
+}
+const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
+fn log_status(
+    conn: &Connection,
+    id: &str,
+    previous: Option<&str>,
+    p: &Value,
+) -> Result<(), String> {
+    let status = p["status"].as_str().unwrap_or("");
+    if status.is_empty() || previous == Some(status) {
+        return Ok(());
+    }
+    conn.execute(
+        &format!("INSERT INTO status_log(position_id,previous,status,changed_at) VALUES(?1,?2,?3,{NOW})"),
+        params![id, previous, status],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
 }
 pub fn validate(p: &Value) -> Result<&str, String> {
     let obj = p.as_object().ok_or("A card must be a JSON object")?;
@@ -46,12 +78,98 @@ pub fn list(conn: &Connection) -> Result<Vec<Value>, String> {
 }
 pub fn save(conn: &Connection, p: &Value) -> Result<(), String> {
     let id = validate(p)?;
-    conn.execute("INSERT INTO positions(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data",params![id,p.to_string()]).map_err(|e|e.to_string())?;
-    Ok(())
+    check_tables(conn)?;
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    let before: Option<String> = tx
+        .query_row("SELECT data FROM positions WHERE id=?1", [id], |r| r.get(0))
+        .optional()
+        .map_err(|e| e.to_string())?;
+    let before: Option<Value> = before.and_then(|s| serde_json::from_str(&s).ok());
+    tx.execute("INSERT INTO positions(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data",params![id,p.to_string()]).map_err(|e|e.to_string())?;
+    log_status(
+        &tx,
+        id,
+        before.as_ref().and_then(|b| b["status"].as_str()),
+        p,
+    )?;
+    tx.commit().map_err(|e| e.to_string())
 }
 pub fn delete(conn: &Connection, id: &str) -> Result<(), String> {
-    conn.execute("DELETE FROM positions WHERE id=?1", [id])
+    check_tables(conn)?;
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM positions WHERE id=?1", [id])
         .map_err(|e| e.to_string())?;
+    for table in [
+        "check_requests",
+        "checks",
+        "posting_texts",
+        "kept",
+        "status_log",
+    ] {
+        tx.execute(&format!("DELETE FROM {table} WHERE position_id=?1"), [id])
+            .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())
+}
+/// The latest check of every card, the cards that wait for a check and the cards kept out of the archive.
+pub fn checks(conn: &Connection) -> Result<Value, String> {
+    let mut stmt = conn
+        .prepare("SELECT position_id, checked_at, data FROM checks WHERE id IN (SELECT max(id) FROM checks GROUP BY position_id)")
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(|e| e.to_string())?;
+    let mut latest = serde_json::Map::new();
+    for row in rows {
+        let (id, at, data) = row.map_err(|e| e.to_string())?;
+        // A row this version cannot read is left out: the card is then shown as not checked.
+        if let Ok(result @ Value::Object(_)) = serde_json::from_str::<Value>(&data) {
+            latest.insert(id, json!({"checked_at": at, "result": result}));
+        }
+    }
+    let mut pending = serde_json::Map::new();
+    let mut stmt = conn
+        .prepare("SELECT position_id, requested_at FROM check_requests")
+        .map_err(|e| e.to_string())?;
+    for row in stmt
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .map_err(|e| e.to_string())?
+    {
+        let (id, at) = row.map_err(|e| e.to_string())?;
+        pending.insert(id, at.into());
+    }
+    let mut stmt = conn
+        .prepare("SELECT position_id FROM kept")
+        .map_err(|e| e.to_string())?;
+    let kept: Vec<String> = stmt
+        .query_map([], |r| r.get(0))
+        .and_then(|rows| rows.collect())
+        .map_err(|e| e.to_string())?;
+    Ok(json!({"latest": latest, "pending": pending, "kept": kept}))
+}
+pub fn request_checks(conn: &Connection, ids: &[String]) -> Result<(), String> {
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    for id in ids {
+        tx.execute(
+            &format!("INSERT OR REPLACE INTO check_requests(position_id,requested_at) SELECT id,{NOW} FROM positions WHERE id=?1"),
+            [id],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())
+}
+pub fn keep(conn: &Connection, id: &str) -> Result<(), String> {
+    conn.execute(
+        "INSERT OR IGNORE INTO kept(position_id) SELECT id FROM positions WHERE id=?1",
+        [id],
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 pub fn import(conn: &mut Connection, json: &str) -> Result<usize, String> {
@@ -66,15 +184,21 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<usize, String> {
     for p in &items {
         validate(p)?;
     }
+    check_tables(conn)?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     let mut count = 0;
     for p in &items {
-        count += tx
+        let id = p["id"].as_str().unwrap_or_default();
+        let added = tx
             .execute(
                 "INSERT OR IGNORE INTO positions(id,data) VALUES(?1,?2)",
-                params![p["id"].as_str(), p.to_string()],
+                params![id, p.to_string()],
             )
             .map_err(|e| e.to_string())?;
+        if added > 0 {
+            log_status(&tx, id, None, p)?;
+        }
+        count += added;
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(count)
@@ -82,7 +206,120 @@ pub fn import(conn: &mut Connection, json: &str) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    fn count(c: &Connection, table: &str) -> i64 {
+        c.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+    // A row as the agent runner writes it.
+    fn runner_check(c: &Connection, id: &str, at: &str, data: &str) {
+        c.execute(
+            "INSERT INTO checks(position_id,first_at,checked_at,data) VALUES(?1,?2,?2,?3)",
+            [id, at, data],
+        )
+        .unwrap();
+    }
+    #[test]
+    fn an_older_database_gets_the_new_tables_and_keeps_its_cards() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("old.db");
+        let data = r#"{"id":"1","title":"Python","status":"Новые"}"#;
+        {
+            let c = Connection::open(&path).unwrap();
+            c.execute_batch("CREATE TABLE positions(id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL)")
+                .unwrap();
+            c.execute("INSERT INTO positions VALUES('1',?1)", [data]).unwrap();
+        }
+        for _ in 0..2 {
+            let c = open(&path).unwrap();
+            let kept: String = c
+                .query_row("SELECT data FROM positions", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(kept, data);
+            assert_eq!(count(&c, "status_log"), 0);
+            assert_eq!(checks(&c).unwrap(), json!({"latest":{},"pending":{},"kept":[]}));
+        }
+    }
+    #[test]
+    fn status_changes_are_recorded() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = open(&d.path().join("a.db")).unwrap();
+        let card = |status: &str, notes: &str| json!({"id":"1","title":"Python","status":status,"notes":notes});
+        save(&c, &card("Новые", "")).unwrap();
+        save(&c, &card("Новые", "edited")).unwrap();
+        save(&c, &card("Созвон", "edited")).unwrap();
+        import(&mut c, r#"[{"id":"1","title":"X","status":"Отказ"},{"id":"2","title":"Y","status":"Новые"}]"#).unwrap();
+        let mut stmt = c
+            .prepare("SELECT position_id, previous, status, changed_at FROM status_log ORDER BY id")
+            .unwrap();
+        let rows: Vec<(String, Option<String>, String, String)> = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        let short: Vec<_> = rows
+            .iter()
+            .map(|(i, p, s, _)| (i.as_str(), p.as_deref(), s.as_str()))
+            .collect();
+        assert_eq!(
+            short,
+            [
+                ("1", None, "Новые"),
+                ("1", Some("Новые"), "Созвон"),
+                ("2", None, "Новые")
+            ]
+        );
+        assert!(rows.iter().all(|r| r.3.len() == 20 && r.3.ends_with('Z')));
+    }
+    #[test]
+    fn the_latest_readable_check_is_listed() {
+        let d = tempfile::tempdir().unwrap();
+        let c = open(&d.path().join("a.db")).unwrap();
+        runner_check(&c, "1", "2026-12-28T10:00:00Z", r#"{"verdict":"open"}"#);
+        runner_check(&c, "2", "2026-12-28T10:00:00Z", "broken");
+        runner_check(&c, "1", "2026-12-29T10:00:00Z", r#"{"verdict":"closed"}"#);
+        assert_eq!(
+            checks(&c).unwrap()["latest"],
+            json!({"1":{"checked_at":"2026-12-29T10:00:00Z","result":{"verdict":"closed"}}})
+        );
+    }
+    #[test]
+    fn requests_and_kept_cards_need_a_card() {
+        let d = tempfile::tempdir().unwrap();
+        let c = open(&d.path().join("a.db")).unwrap();
+        save(&c, &json!({"id":"1","title":"Python"})).unwrap();
+        request_checks(&c, &["1".into(), "1".into(), "none".into()]).unwrap();
+        keep(&c, "1").unwrap();
+        keep(&c, "1").unwrap();
+        keep(&c, "none").unwrap();
+        let all = checks(&c).unwrap();
+        assert_eq!(all["pending"].as_object().unwrap().len(), 1);
+        assert!(all["pending"]["1"].as_str().unwrap().ends_with('Z'));
+        assert_eq!(all["kept"], json!(["1"]));
+    }
+    #[test]
+    fn deleting_a_card_removes_everything_about_it_and_nothing_else() {
+        let d = tempfile::tempdir().unwrap();
+        let c = open(&d.path().join("a.db")).unwrap();
+        for id in ["1", "2"] {
+            save(&c, &json!({"id":id,"title":"Python","status":"Новые"})).unwrap();
+            runner_check(&c, id, "2026-12-29T10:00:00Z", "{}");
+            keep(&c, id).unwrap();
+            c.execute("INSERT INTO posting_texts VALUES(?1,'u','t','text')", [id])
+                .unwrap();
+        }
+        request_checks(&c, &["1".into(), "2".into()]).unwrap();
+        delete(&c, "1").unwrap();
+        for table in [
+            "positions",
+            "check_requests",
+            "checks",
+            "posting_texts",
+            "kept",
+            "status_log",
+        ] {
+            assert_eq!(count(&c, table), 1, "{table}");
+        }
+    }
     #[test]
     fn survives_restart_and_updates() {
         let d = tempfile::tempdir().unwrap();

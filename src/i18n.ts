@@ -178,6 +178,52 @@ const uk = {
   qCountry: "Чи наймаєте ви людей із цієї країни: {v}?",
   qCountryAny: "З яких країн можна працювати?",
   nextProfile: "Заповнити профіль, щоб оцінити позицію",
+  // posting check (check.ts)
+  archive: "Архів",
+  archiveNote:
+    "Закриті вакансії. Їхній етап і нотатки збережено, нічого не видалено.",
+  archiveEmpty: "Закритих вакансій немає",
+  archiveEmptyText:
+    "Сюди потрапляють картки, сторінка яких каже, що вакансію закрито.",
+  returnCard: "Повернути з архіву",
+  returned: "«{title}» повернуто з архіву",
+  checkSelected: "Перевірити вибрані",
+  checkNow: "Перевірити",
+  checkSent: "Запит на перевірку надіслано: {n}",
+  checkNoLink: "У вибраних карток немає посилання для перевірки",
+  checkError: "Запит на перевірку не надіслано: ",
+  checkTitle: "Чи актуальна вакансія",
+  checkPending: "Перевіряється…",
+  checkWaiting:
+    "Чекає на перевірку. Сторінки відкриває agent-runner: він має бути ввімкнений.",
+  checkNone: "Цю сторінку ще не перевіряли.",
+  checkedAt: "Перевірено: {d}",
+  checkNote:
+    "Перевірка за правилами дивиться лише на сторінку вакансії. Вона не підтверджує, що роботодавець справжній.",
+  verdictOpen: "Сторінка відкрита",
+  verdictClosed: "Закрита",
+  verdictDoubtful: "Є сумніви",
+  verdictUnknown: "Не вдалося перевірити",
+  reasonC1: "Сторінки вакансії більше немає",
+  reasonC2: "Строк дії вакансії минув",
+  reasonC3: "На сторінці написано, що вакансію закрито",
+  reasonD1: "Схоже, кандидат має щось оплатити",
+  reasonD2: "Схоже, треба пересилати чужі гроші",
+  reasonD3: "Схоже, робота полягає в пересиланні посилок",
+  reasonOther: "Інша причина",
+  problemRefused:
+    "Сайт не пускає автоматичну перевірку. Відкрий посилання самостійно.",
+  problemRobots:
+    "Правила сайту забороняють автоматичну перевірку. Відкрий посилання самостійно.",
+  problemAnotherPage:
+    "Посилання веде не на цю вакансію, а, наприклад, на загальний список.",
+  problemNoLink: "У картці немає посилання.",
+  problemOther: "Сторінку не вдалося прочитати.",
+  factPosted: "Опубліковано {d}, днів тому: {n}",
+  factUntil: "Діє до {d}",
+  factEmployer: "На сторінці вказано іншого роботодавця: {v}",
+  factRepeated: "Схожа картка вже є: та сама посада й компанія або посилання",
+  factRenewed: "Дату публікації оновлено після попередньої перевірки",
   // profile screen
   profileTitle: "Мій профіль",
   profileIntro:
@@ -382,6 +428,50 @@ const en: Record<Key, string> = {
   qCountry: "Do you hire people based in this country: {v}?",
   qCountryAny: "Which countries can I work from?",
   nextProfile: "Fill in the profile to assess the position",
+  // posting check (check.ts)
+  archive: "Archive",
+  archiveNote:
+    "Closed postings. Their stage and notes are kept, nothing is deleted.",
+  archiveEmpty: "No closed postings",
+  archiveEmptyText: "Cards whose page says the job is closed come here.",
+  returnCard: "Return from the archive",
+  returned: "“{title}” returned from the archive",
+  checkSelected: "Check selected",
+  checkNow: "Check",
+  checkSent: "Check requested: {n}",
+  checkNoLink: "The selected cards have no link to check",
+  checkError: "Could not request the check: ",
+  checkTitle: "Is the posting still open",
+  checkPending: "Checking…",
+  checkWaiting:
+    "Waiting for the check. The pages are opened by agent-runner, which has to be running.",
+  checkNone: "This page has not been checked yet.",
+  checkedAt: "Checked: {d}",
+  checkNote:
+    "A rule-based check of the posting page only. It does not confirm that the employer is genuine.",
+  verdictOpen: "Page is open",
+  verdictClosed: "Closed",
+  verdictDoubtful: "Doubts",
+  verdictUnknown: "Could not check",
+  reasonC1: "The posting page is gone",
+  reasonC2: "The posting has expired",
+  reasonC3: "The page says the job is closed",
+  reasonD1: "The candidate seems to have to pay",
+  reasonD2: "The work seems to include forwarding other people’s money",
+  reasonD3: "The work seems to be reshipping parcels",
+  reasonOther: "Another reason",
+  problemRefused: "The site refuses automatic checks. Open the link yourself.",
+  problemRobots:
+    "The rules of the site forbid automatic checks. Open the link yourself.",
+  problemAnotherPage:
+    "The link does not lead to this job but, for example, to a list of jobs.",
+  problemNoLink: "The card has no link.",
+  problemOther: "The page could not be read.",
+  factPosted: "Published {d}, days ago: {n}",
+  factUntil: "Valid until {d}",
+  factEmployer: "The page names another employer: {v}",
+  factRepeated: "A similar card exists: the same role and company or link",
+  factRenewed: "The publication date moved forward since the previous check",
   // profile screen
   profileTitle: "My profile",
   profileIntro:

@@ -1,6 +1,6 @@
 # Posting check: is this job still real?
 
-**Status: stage 1 is specified and agreed on 29 December 2026. The rules exist in agent-runner as a trial command that writes nothing; the app part is not built yet.**
+**Status: stage 1 is specified and agreed on 29 December 2026. It is built in Work Route 1.7.0 and in agent-runner (`workroute.check_postings: true`).**
 
 Saved postings go stale and some were never real. This check puts a label with reasons on a card and moves closed ones to an archive. It never deletes a card, never changes its status and never contacts an employer.
 

@@ -10,6 +10,8 @@ The app does not search the web itself. It is the interface and the card databas
 - Nine status views, search, and a job/project filter.
 - Move a card to another status by dragging it to the list on the left, or with the status menu on the card. The message after a move has an **Undo** button.
 - Rule-based assessment with an explanation: skills, barriers, unknown conditions, questions for the employer and the next step.
+- **Is the posting still open?** The **Check** button asks the companion runner to open the page of a card. The card gets a label: page is open, closed, doubts, could not check. The open card shows the reasons with quotes from the page. Cards before an application are also checked once a day.
+- **Archive** for closed postings: they leave the lists by themselves, nothing is deleted, and a card can be returned.
 - Comparison of selected cards and a priority based on the filled data.
 - A draft first message with copy to clipboard. Nothing is ever sent to employers.
 - A separate sample mode. A sample becomes a real record only after “Edit and save as mine”.
@@ -33,7 +35,7 @@ Interface language, zoom and the language level that is enough for work are kept
 
 What the search agent looks for is still set by its own prompt and notes; reading this profile is its next planned step.
 
-The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine; a check for closed and doubtful postings is [specified](docs/vacancy-check/README.md) and comes next. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
+The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine; whether the page is still open is a separate [posting check](docs/vacancy-check/README.md), done by rules as well. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
 
 ## Works together with
 
@@ -68,7 +70,7 @@ The runner works on one task at a time, so the single local model is never share
    - “Notes” hold why the job fits, matching and missing skills, the sources and a last line `Agent Feeds · date · run id`.
 5. The open app picks up the new cards within a minute, or at once with **Refresh**.
 
-The runner never changes the database schema and never updates or deletes rows. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
+The runner never changes the database schema and never updates or deletes cards. With `workroute.check_postings: true` in its `runner.yaml` it also answers the posting checks: it writes the tables `checks` and `posting_texts` and removes answered rows of `check_requests`. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
 
 #### Stored values are shared keys
 
@@ -85,7 +87,7 @@ Some card values are stored in their original Russian form: statuses (`Новы�
 The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.6.0_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.7.0_amd64.deb"
 ```
 
 A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
@@ -97,6 +99,8 @@ Database: `~/.local/share/com.max.workroute/work-route.sqlite3` (or `$XDG_DATA_H
 The profile is `profile.json` in the same folder. The app writes it as a whole and keeps the previous version as `profile.json.bak`. Contacts are refused: no e-mail, phone or links.
 
 SQLite runs in WAL mode, so do not copy only the main database file while the app is running. Use the **Backup** button, which saves a consistent JSON file to the Downloads folder, or copy the database with the SQLite backup API.
+
+The same database keeps the results of posting checks, the text of checked postings and a log of status changes. They stay on this computer and are not part of the JSON backup; deleting a card deletes them too.
 
 A deleted card cannot be restored without a backup. `sudo apt remove work-route` does not remove the user database. Make backups regularly.
 

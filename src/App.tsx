@@ -20,6 +20,8 @@ import {
   Link as LinkIcon,
   Settings2,
   RefreshCw,
+  Archive,
+  ShieldCheck,
 } from "lucide-react";
 import {
   assess,
@@ -52,11 +54,28 @@ import {
 } from "./profile";
 import { demoCards, demoProfile } from "./demo";
 import ProfileForm from "./ProfileForm";
+import {
+  beforeApplication,
+  canCheck,
+  checkOf,
+  factsOf,
+  isArchived,
+  noChecks,
+  parseChecks,
+  problemKey,
+  reasonKey,
+  verdictKey,
+  type Checks,
+} from "./check";
 const ALL = "all";
+const ARCHIVE = "archive";
+// After this time an unanswered request most likely means the runner is off.
+const RUNNER_ANSWERS_MS = 60_000;
 type Drag = { p: P; x: number; y: number; over: string | null };
 type Undo = { text: string; id: string; from: string };
 export default function App() {
   const [rows, setRows] = useState<P[]>([]),
+    [checks, setChecks] = useState<Checks>(noChecks),
     [demo, setDemo] = useState(false),
     [view, setView] = useState(ALL),
     [query, setQuery] = useState(""),
@@ -88,6 +107,8 @@ export default function App() {
   // A drag outlives renders, and the list may be re-read in the middle of it.
   const latest = useRef(rows);
   latest.current = rows;
+  const checksNow = useRef(checks);
+  checksNow.current = checks;
   const endDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => endDrag.current?.(), []);
   // mode "auto" is the silent background refresh: no toast, errors stay quiet
@@ -95,11 +116,35 @@ export default function App() {
     try {
       const list = await invoke<P[]>("list_positions");
       setRows(list);
+      await loadChecks();
       if (mode === "manual") setMsg(t("listRefreshed", { n: list.length }));
     } catch (e) {
       if (mode !== "auto") setMsg(t("dbError") + String(e));
     } finally {
       setLoading(false);
+    }
+  }
+  async function loadChecks() {
+    setChecks(parseChecks(await invoke("list_checks")));
+  }
+  async function requestChecks(cards: P[]) {
+    const ids = cards.filter(canCheck).map((p) => p.id);
+    if (!ids.length) return setMsg(t("checkNoLink"));
+    try {
+      await invoke("request_checks", { ids });
+      await loadChecks();
+      setMsg(t("checkSent", { n: ids.length }));
+    } catch (e) {
+      setMsg(t("checkError") + String(e));
+    }
+  }
+  async function returnCard(p: P) {
+    try {
+      await invoke("keep_position", { id: p.id });
+      await loadChecks();
+      setMsg(t("returned", { title: p.title }));
+    } catch (e) {
+      setMsg(t("saveError") + String(e));
     }
   }
   async function loadProfile() {
@@ -136,6 +181,16 @@ export default function App() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
+  // While a check is on its way, its result is looked up every few seconds.
+  const waiting = Object.keys(checks.pending).length > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(
+      () => loadChecks().catch(() => undefined),
+      3000,
+    );
+    return () => window.clearInterval(timer);
+  }, [waiting]);
   useEffect(() => {
     localStorage.setItem("prefs", JSON.stringify(prefs));
   }, [prefs]);
@@ -190,9 +245,11 @@ export default function App() {
   // The samples have a sample profile until there is a real one.
   const active = profile ?? (demo ? demoProfile(lang) : null);
   const review = (p: P) => assess(p, active, prefs, lang);
-  const shown = data.filter(
+  const archived = (p: P) => !demo && isArchived(p, checks);
+  const live = data.filter((p) => !archived(p));
+  const shown = (view === ARCHIVE ? data.filter(archived) : live).filter(
     (p) =>
-      (view === ALL || p.status === view) &&
+      (view === ALL || view === ARCHIVE || p.status === view) &&
       (!query ||
         (p.title + " " + p.company + " " + p.requirements)
           .toLowerCase()
@@ -218,8 +275,16 @@ export default function App() {
     if (!now || !next) return;
     setBusy(true);
     try {
+      // Moving a card out of the archive by hand is a decision to keep it.
+      const back =
+        isArchived(now, checksNow.current) &&
+        beforeApplication.includes(status);
       await invoke("save_position", { position: next });
       setRows((old) => old.map((x) => (x.id === id ? next : x)));
+      if (back) {
+        await invoke("keep_position", { id });
+        await loadChecks();
+      }
       const text = t("movedTo", { title: next.title, stage: lv(status) });
       setMsg(text);
       setUndo(canUndo ? { text, id, from: now.status } : null);
@@ -387,6 +452,95 @@ export default function App() {
       setMsg(t("openError") + String(e));
     }
   }
+  const checkLabel = (p: P) => {
+    if (demo) return null;
+    const check = checkOf(p, checks);
+    if (!check && !(p.id in checks.pending)) return null;
+    return (
+      <div className="checkrow">
+        <span
+          className={
+            "checklabel " +
+            (p.id in checks.pending ? "pending" : check?.verdict)
+          }
+        >
+          {p.id in checks.pending
+            ? t("checkPending")
+            : check && t(verdictKey[check.verdict])}
+        </span>
+        {archived(p) && (
+          <button onClick={() => returnCard(p)}>{t("returnCard")}</button>
+        )}
+      </div>
+    );
+  };
+  const checkDetails = (p: P) => {
+    const check = checkOf(p, checks);
+    const asked = checks.pending[p.id];
+    const at = check && new Date(check.at);
+    return (
+      <section className="checkbox" aria-label={t("checkTitle")}>
+        <h3>{t("checkTitle")}</h3>
+        {asked && (
+          <p>
+            {Date.now() - Date.parse(asked) > RUNNER_ANSWERS_MS
+              ? t("checkWaiting")
+              : t("checkPending")}
+          </p>
+        )}
+        {check ? (
+          <>
+            <p>
+              <span className={"checklabel " + check.verdict}>
+                {t(verdictKey[check.verdict])}
+              </span>{" "}
+              {at && !Number.isNaN(at.getTime()) && (
+                <small>
+                  {t("checkedAt", {
+                    d: at.toLocaleString(lang === "uk" ? "uk-UA" : "en-GB", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  })}
+                </small>
+              )}
+            </p>
+            {check.verdict === "unknown" && (
+              <p>{t(problemKey(check.problem))}</p>
+            )}
+            {check.reasons.map((r, i) => (
+              <div key={i}>
+                <p>{t(reasonKey(r.code))}</p>
+                {r.quote && <blockquote>{r.quote}</blockquote>}
+              </div>
+            ))}
+            {factsOf(check).map((f) => (
+              <p className="fact" key={f.key}>
+                {t(f.key, f.vars)}
+              </p>
+            ))}
+          </>
+        ) : (
+          !asked && <p>{t("checkNone")}</p>
+        )}
+        <small className="hint">{t("checkNote")}</small>
+        <div className="checkactions">
+          <button
+            className="secondary"
+            disabled={!canCheck(p) || !!asked}
+            onClick={() => requestChecks([p])}
+          >
+            <ShieldCheck size={16} /> {t("checkNow")}
+          </button>
+          {archived(p) && (
+            <button className="secondary" onClick={() => returnCard(p)}>
+              <Archive size={16} /> {t("returnCard")}
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  };
   return (
     <div className="shell">
       <aside>
@@ -424,11 +578,21 @@ export default function App() {
               {s === ALL ? t("allPositions") : lv(s)}
               <em>
                 {s === ALL
-                  ? data.length
-                  : data.filter((p) => p.status === s).length}
+                  ? live.length
+                  : live.filter((p) => p.status === s).length}
               </em>
             </button>
           ))}
+          <button
+            className={"archivenav" + (view === ARCHIVE ? " active" : "")}
+            onClick={() => setView(ARCHIVE)}
+          >
+            <span className="navicon">
+              <Archive size={15} />
+            </span>
+            {t("archive")}
+            <em>{data.length - live.length}</em>
+          </button>
         </nav>
         <div className="sidebottom">
           <button onClick={() => setProfileOpen(true)}>
@@ -554,7 +718,7 @@ export default function App() {
             [
               [
                 t("statInWork"),
-                data.filter(
+                live.filter(
                   (p) => !["Отказ", "Оплачиваемая работа"].includes(p.status),
                 ).length,
                 t("statInWorkSub"),
@@ -562,7 +726,7 @@ export default function App() {
               ],
               [
                 t("statGood"),
-                data.filter(
+                live.filter(
                   (p) =>
                     p.status === "Подходит" ||
                     p.status === "Нужно подать заявку",
@@ -628,10 +792,20 @@ export default function App() {
           <div className="listheading">
             <div>
               <h2>
-                {view === ALL ? t("allPositions") : lv(view)}{" "}
+                {view === ALL
+                  ? t("allPositions")
+                  : view === ARCHIVE
+                    ? t("archive")
+                    : lv(view)}{" "}
                 <span>{shown.length}</span>
               </h2>
-              <p>{demo ? t("demoNote") : t("listNote")}</p>
+              <p>
+                {demo
+                  ? t("demoNote")
+                  : view === ARCHIVE
+                    ? t("archiveNote")
+                    : t("listNote")}
+              </p>
             </div>
             <button
               className={demo ? "demobutton on" : "demobutton"}
@@ -675,6 +849,15 @@ export default function App() {
               <button onClick={() => setSelected([])}>
                 {t("clearSelection")}
               </button>
+              {!demo && (
+                <button
+                  onClick={() =>
+                    requestChecks(rows.filter((p) => selected.includes(p.id)))
+                  }
+                >
+                  <ShieldCheck size={14} /> {t("checkSelected")}
+                </button>
+              )}
             </div>
           )}
           <div className="cards">
@@ -741,6 +924,7 @@ export default function App() {
                     <span>{lv(p.format)}</span>
                     <span>{lv(p.language)}</span>
                   </div>
+                  {checkLabel(p)}
                   <div className="salary">{lv(p.salary)}</div>
                   <div className="match">
                     <span>{t("matchLabel")}</span>
@@ -782,15 +966,24 @@ export default function App() {
               <span>
                 <BriefcaseBusiness size={30} />
               </span>
-              <h3>{loading ? t("loading") : t("emptyTitle")}</h3>
-              <p>
-                {t("emptyText1")}
-                <br />
-                {t("emptyText2")}
-              </p>
-              <button className="primary" onClick={add}>
-                <Plus size={17} /> {t("firstPosition")}
-              </button>
+              {view === ARCHIVE && !loading ? (
+                <>
+                  <h3>{t("archiveEmpty")}</h3>
+                  <p>{t("archiveEmptyText")}</p>
+                </>
+              ) : (
+                <>
+                  <h3>{loading ? t("loading") : t("emptyTitle")}</h3>
+                  <p>
+                    {t("emptyText1")}
+                    <br />
+                    {t("emptyText2")}
+                  </p>
+                  <button className="primary" onClick={add}>
+                    <Plus size={17} /> {t("firstPosition")}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </section>
@@ -981,6 +1174,7 @@ export default function App() {
                   </div>
                 </div>
                 <small className="hint">{t("ruleNote")}</small>
+                {!demo && checkDetails(detail)}
                 <h3>{t("whyFits")}</h3>
                 <p>
                   {a.matches.length ? a.matches.join(" · ") : t("noMatchesAdd")}

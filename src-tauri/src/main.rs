@@ -29,6 +29,18 @@ fn delete_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
 fn import_positions(app: tauri::AppHandle, json: String) -> Result<usize, String> {
     db::import(&mut connection(&app)?, &json)
 }
+#[tauri::command]
+fn list_checks(app: tauri::AppHandle) -> Result<Value, String> {
+    db::checks(&connection(&app)?)
+}
+#[tauri::command]
+fn request_checks(app: tauri::AppHandle, ids: Vec<String>) -> Result<(), String> {
+    db::request_checks(&connection(&app)?, &ids)
+}
+#[tauri::command]
+fn keep_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    db::keep(&connection(&app)?, &id)
+}
 fn profile_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     Ok(dir.join("profile.json"))
@@ -97,6 +109,9 @@ fn main() {
             save_position,
             delete_position,
             import_positions,
+            list_checks,
+            request_checks,
+            keep_position,
             load_profile,
             save_profile,
             export_backup,
