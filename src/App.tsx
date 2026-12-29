@@ -30,6 +30,7 @@ import {
   statuses,
   movedTo,
   isDrag,
+  edgeScroll,
   parseZoom,
   nextZoom,
   parsePrefs,
@@ -324,6 +325,15 @@ export default function App() {
     const { clientX: x0, clientY: y0, pointerId } = e;
     let over: string | null = null;
     let active = false;
+    let [x, y] = [x0, y0];
+    // A stage below or above the visible part of the menu: the menu scrolls
+    // while the card is held at its edge.
+    const menu = document.querySelector("aside");
+    const scroll = window.setInterval(() => {
+      const box = menu?.getBoundingClientRect();
+      if (!active || !menu || !box) return;
+      menu.scrollTop += edgeScroll(x, y, box);
+    }, 20);
     const move = (m: globalThis.PointerEvent) => {
       if (m.pointerId !== pointerId) return;
       if (!active) {
@@ -332,6 +342,7 @@ export default function App() {
         window.getSelection()?.removeAllRanges();
         document.body.classList.add("dragging");
       }
+      [x, y] = [m.clientX, m.clientY];
       const stage = document
         .elementFromPoint(m.clientX, m.clientY)
         ?.closest("[data-stage]");
@@ -339,6 +350,7 @@ export default function App() {
       setDrag({ p, x: m.clientX, y: m.clientY, over });
     };
     const end = () => {
+      window.clearInterval(scroll);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", end);

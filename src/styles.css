@@ -939,8 +939,15 @@ th {
   }
   .workspace,
   .navtitle,
-  .sidebottom {
+  .localinfo {
     display: none;
+  }
+  .sidebottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    padding-top: 10px;
   }
   nav {
     display: flex;
@@ -1753,4 +1760,48 @@ nav button.over {
 }
 .proof {
   margin: 10px 0;
+}
+
+/* A window lower than the menu: the menu scrolls by itself, with a visible bar. */
+aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+aside > * {
+  flex-shrink: 0;
+}
+aside::-webkit-scrollbar {
+  width: 8px;
+}
+aside::-webkit-scrollbar-thumb {
+  background: #33475a;
+  border-radius: 4px;
+}
+aside::-webkit-scrollbar-thumb:hover {
+  background: #46627b;
+}
+/* The default window shows the whole menu; only a lower one has to scroll. */
+@media (max-height: 1020px) and (min-width: 801px) {
+  aside {
+    padding-top: 20px;
+    padding-bottom: 14px;
+  }
+  .workspace {
+    margin: 16px 0;
+  }
+  .navtitle {
+    margin-bottom: 8px;
+  }
+  nav button {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin: 0;
+  }
+  .sidebottom {
+    padding-top: 14px;
+  }
+  .localinfo {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
 }

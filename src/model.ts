@@ -28,6 +28,19 @@ export const movedTo = (p: P, status: string): P | null =>
   statuses.includes(status) && p.status !== status ? { ...p, status } : null;
 // A press becomes a drag only after a few pixels, so a plain click stays one.
 export const isDrag = (dx: number, dy: number) => Math.hypot(dx, dy) > 6;
+// How far the menu scrolls per tick while a card is held near its upper or
+// lower edge: 0 away from the edges and outside the menu.
+export function edgeScroll(
+  x: number,
+  y: number,
+  box: { left: number; right: number; top: number; bottom: number },
+): number {
+  if (x < box.left || x > box.right) return 0;
+  const edge = Math.min(48, (box.bottom - box.top) / 4);
+  if (y > box.bottom - edge) return 8;
+  if (y < box.top + edge) return -8;
+  return 0;
+}
 // Card fields in form order; labels live in i18n.ts (fieldName).
 export const fieldKeys = [
   "company",

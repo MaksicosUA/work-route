@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   assess,
+  edgeScroll,
   isDrag,
   movedTo,
   nextZoom,
@@ -268,4 +269,11 @@ test("a trembling hand is a click, not a drag", () => {
   assert.equal(isDrag(4, -4), false);
   assert.equal(isDrag(0, 7), true);
   assert.equal(isDrag(-6, 6), true);
+});
+test("the menu scrolls only while a card is at its edge", () => {
+  const box = { left: 0, right: 250, top: 0, bottom: 600 };
+  assert.equal(edgeScroll(100, 590, box), 8);
+  assert.equal(edgeScroll(100, 10, box), -8);
+  assert.equal(edgeScroll(100, 300, box), 0);
+  assert.equal(edgeScroll(400, 590, box), 0);
 });
