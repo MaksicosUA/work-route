@@ -33,7 +33,7 @@ Interface language, zoom and the language level that is enough for work are kept
 
 What the search agent looks for is still set by its own prompt and notes; reading this profile is its next planned step.
 
-The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
+The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine; a check for closed and doubtful postings is [specified](docs/vacancy-check/README.md) and comes next. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
 
 ## Works together with
 
