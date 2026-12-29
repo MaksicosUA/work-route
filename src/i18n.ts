@@ -224,6 +224,41 @@ const uk = {
   factEmployer: "На сторінці вказано іншого роботодавця: {v}",
   factRepeated: "Схожа картка вже є: та сама посада й компанія або посилання",
   factRenewed: "Дату публікації оновлено після попередньої перевірки",
+  // employer check
+  employerTitle: "Чи справжній роботодавець",
+  employerNow: "Перевірити компанію",
+  employerSent:
+    "Компанію поставлено на перевірку. Відповідь зазвичай за хвилину.",
+  employerPending: "Шукаємо компанію та її вакансії…",
+  employerWaiting:
+    "Чекає на перевірку. Потрібні ввімкнений agent-runner, пошук і локальна модель; якщо модель зайнята, черга дійде пізніше.",
+  employerNone: "Компанію ще не перевіряли.",
+  employerNote:
+    "Локальна модель шукає лише за назвою компанії й посадою. Програма показує тільки те, що справді є на відкритих сторінках. Це докази для твого рішення, а не вирок компанії.",
+  employerNeedsName: "У картці не вказано компанію.",
+  employerConfirmed: "Вакансія є на сайті компанії",
+  employerSimilar: "Компанія є, вакансія схожа",
+  employerNotListed: "Компанія є, такої вакансії немає",
+  employerListUnread: "Сайт компанії знайдено",
+  employerNotFound: "Сайт компанії не знайдено",
+  employerComplaints: "Є скарги на компанію",
+  employerNoCompany: "Компанію не вказано",
+  employerUnavailable: "Компанію не вдалося перевірити",
+  noteSimilar:
+    "Посада майже та сама, але текст інший. Порівняй їх за посиланням.",
+  noteNotListed:
+    "Список вакансій на сайті є, але цієї в ньому немає. Її могли вже закрити або не публікувати в себе.",
+  noteListUnread:
+    "Списку вакансій на сайті немає або його не вдалося прочитати. Подивись на сайті самостійно.",
+  noteNotFound: "Це не означає обман: невеликі компанії можуть не мати сайту.",
+  noteComplaints:
+    "Прочитай скарги за посиланнями: вони можуть бути старими або несправедливими.",
+  noteUnavailable: "Пошук або модель не відповіли. Спробуй ще раз пізніше.",
+  proofSite: "Сайт компанії",
+  proofJob: "Та сама вакансія",
+  proofSimilar: "Схожа вакансія",
+  proofComplaint: "Скарга",
+  openLink: "Відкрити {v} ↗",
   // profile screen
   profileTitle: "Мій профіль",
   profileIntro:
@@ -472,6 +507,41 @@ const en: Record<Key, string> = {
   factEmployer: "The page names another employer: {v}",
   factRepeated: "A similar card exists: the same role and company or link",
   factRenewed: "The publication date moved forward since the previous check",
+  // employer check
+  employerTitle: "Is the employer real",
+  employerNow: "Check the company",
+  employerSent:
+    "The company is queued for a check. The answer usually takes a minute.",
+  employerPending: "Looking for the company and its jobs…",
+  employerWaiting:
+    "Waiting for the check. It needs agent-runner, the search and the local model; while the model is busy, the queue continues later.",
+  employerNone: "The company has not been checked yet.",
+  employerNote:
+    "The local model searches only by the company name and the role. The app shows only what really stands on the opened pages. This is evidence for your decision, not a verdict on the company.",
+  employerNeedsName: "The card has no company.",
+  employerConfirmed: "The job is on the company’s site",
+  employerSimilar: "Company found, a similar job",
+  employerNotListed: "Company found, no such job",
+  employerListUnread: "Company site found",
+  employerNotFound: "Company site not found",
+  employerComplaints: "Complaints about the company",
+  employerNoCompany: "No company given",
+  employerUnavailable: "Could not check the company",
+  noteSimilar:
+    "The role is almost the same, but the text differs. Compare them by the link.",
+  noteNotListed:
+    "The site has a list of jobs, and this one is not in it. It may be closed already or not published there.",
+  noteListUnread:
+    "The site has no list of jobs, or it could not be read. Look at the site yourself.",
+  noteNotFound: "This does not mean a fraud: small companies may have no site.",
+  noteComplaints:
+    "Read the complaints by the links: they may be old or unfair.",
+  noteUnavailable: "The search or the model did not answer. Try again later.",
+  proofSite: "Company site",
+  proofJob: "The same job",
+  proofSimilar: "A similar job",
+  proofComplaint: "Complaint",
+  openLink: "Open {v} ↗",
   // profile screen
   profileTitle: "My profile",
   profileIntro:

@@ -11,6 +11,7 @@ The app does not search the web itself. It is the interface and the card databas
 - Move a card to another status by dragging it to the list on the left, or with the status menu on the card. The message after a move has an **Undo** button.
 - Rule-based assessment with an explanation: skills, barriers, unknown conditions, questions for the employer and the next step.
 - **Is the posting still open?** The **Check** button asks the companion runner to open the page of a card. The card gets a label: page is open, closed, doubts, could not check. The open card shows the reasons with quotes from the page. Cards before an application are also checked once a day.
+- **Is the employer real?** The **Check the company** button in an open card. The answer comes with proofs: the company's site, the same or a similar job on it, quoted complaints. It is evidence for you, not a verdict on the company.
 - **Archive** for closed postings: they leave the lists by themselves, nothing is deleted, and a card can be returned.
 - Comparison of selected cards and a priority based on the filled data.
 - A draft first message with copy to clipboard. Nothing is ever sent to employers.
@@ -61,20 +62,20 @@ The runner works on one task at a time, so the single local model is never share
 
 ### Is this job real?
 
-Two different questions, answered in two stages:
+Different questions with different answers:
 
 | Question | Answered today? | How |
 |---|---|---|
 | Is the posting still open? | **Yes**, since 1.7.0 | Rules read the page: it is gone, its date has passed, or it says the job is closed. Closed jobs go to the archive |
 | Does the text ask for a fee, forwarding money or reshipping parcels? | **Yes**, since 1.7.0 | The sentence is quoted and the card gets the label “Doubts” |
-| Does the employer exist, and is the job on its own site? | **Planned** | The local model collects facts from the web, code checks every quote and decides |
+| Does the employer exist, and is the job on its own site? | **On request**, since 1.8.0 | The local model picks the site from search results; code opens it, compares the text of the job and keeps only what is really there |
 | Does a real employer intend to hire now? | **No check can prove this** | Signs such as age and repeats are shown as facts |
 
 “Page is open” therefore does not mean that the job is real. The rules, their sources and the data that is kept are described in [docs/vacancy-check](docs/vacancy-check/README.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/posting-check-dark.svg">
-  <img alt="How a saved job posting is checked. Today, by rules: the page of a saved card is opened, it must be the right page, then it is tested for being closed and for warning signs; a refusing site or another page means could not check, a closed job goes to the archive, warning signs give doubts with a quote; the result is kept and shown, and you decide. Planned: the local model looks for the employer, the job on the employer's own site and complaints, code keeps only quoted facts and decides." src="docs/assets/posting-check-light.svg">
+  <img alt="How a saved job posting is checked. Today, by rules: the page of a saved card is opened, it must be the right page, then it is tested for being closed and for warning signs; a refusing site or another page means could not check, a closed job goes to the archive, warning signs give doubts with a quote; the result is kept and shown, and you decide. On request: the local model picks the employer's own site from search results, code checks the name, compares the text of the job, keeps only quoted complaints and decides." src="docs/assets/posting-check-light.svg">
 </picture>
 
 1. The n8n server sends the runner a tick. The runner checks the task schedule; the `jobs` task runs on weekdays. If the computer was off at the scheduled time, the runner catches up on the first tick after it is back on.
@@ -89,7 +90,7 @@ Two different questions, answered in two stages:
 5. Within ten minutes the runner opens the page of every new card and marks it by rules (see [Is this job real?](#is-this-job-real)).
 6. The open app picks up new cards and marks within a minute, or at once with **Refresh**.
 
-The runner never changes the database schema and never updates or deletes cards. With `workroute.check_postings: true` in its `runner.yaml` it also answers the posting checks: it writes the tables `checks` and `posting_texts` and removes answered rows of `check_requests`. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
+The runner never changes the database schema and never updates or deletes cards. With `workroute.check_postings: true` in its `runner.yaml` it also answers the posting checks, and with `workroute.employer_model` the employer checks: it writes the tables `checks`, `posting_texts` and `employer_checks` and removes answered requests. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
 
 #### Stored values are shared keys
 
@@ -106,7 +107,7 @@ Some card values are stored in their original Russian form: statuses (`Новы�
 The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.7.0_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.8.0_amd64.deb"
 ```
 
 A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
@@ -119,7 +120,7 @@ The profile is `profile.json` in the same folder. The app writes it as a whole a
 
 SQLite runs in WAL mode, so do not copy only the main database file while the app is running. Use the **Backup** button, which saves a consistent JSON file to the Downloads folder, or copy the database with the SQLite backup API.
 
-The same database keeps the results of posting checks, the text of checked postings and a log of status changes. They stay on this computer and are not part of the JSON backup; deleting a card deletes them too.
+The same database keeps the results of posting and employer checks, the text of checked postings and a log of status changes. They stay on this computer and are not part of the JSON backup; deleting a card deletes them too.
 
 A deleted card cannot be restored without a backup. `sudo apt remove work-route` does not remove the user database. Make backups regularly.
 

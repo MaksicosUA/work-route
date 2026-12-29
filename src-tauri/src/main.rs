@@ -38,6 +38,10 @@ fn request_checks(app: tauri::AppHandle, ids: Vec<String>) -> Result<(), String>
     db::request_checks(&connection(&app)?, &ids)
 }
 #[tauri::command]
+fn request_employer_checks(app: tauri::AppHandle, ids: Vec<String>) -> Result<(), String> {
+    db::request_employer_checks(&connection(&app)?, &ids)
+}
+#[tauri::command]
 fn keep_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
     db::keep(&connection(&app)?, &id)
 }
@@ -111,6 +115,7 @@ fn main() {
             import_positions,
             list_checks,
             request_checks,
+            request_employer_checks,
             keep_position,
             load_profile,
             save_profile,

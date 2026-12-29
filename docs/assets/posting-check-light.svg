@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1280" height="962" rx="20" fill="#f6f8fa"/>
 <g transform="translate(40,0)">
 <text x="0" y="52" font-size="26" font-weight="700" fill="#1f2328">How Work Route checks a saved job posting</text>
-<text x="0" y="80" font-size="15" fill="#59636e">P1 → P9 works today, by rules and without a language model. Red: closed or doubtful. Amber: could not check, asked again later. Violet: planned.</text>
+<text x="0" y="80" font-size="15" fill="#59636e">P1 → P9 runs by itself, by rules; E1 → E5 runs on request with the local model. Red: closed or doubtful. Amber: could not check. Violet: conditions.</text>
 <text x="0" y="146" font-size="13" font-weight="700" letter-spacing="1.2" fill="#59636e">STAGE 1 · IS THE POSTING STILL OPEN?</text>
 <g filter="url(#s)"><rect x="0.0" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
 <rect x="0.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
@@ -105,47 +105,47 @@
 <text x="990.0" y="528" font-size="14" fill="#59636e">with its reason.</text>
 <rect x="-14" y="658" width="1228" height="232" rx="18" fill="none" stroke="#afb8c1" stroke-dasharray="7 7"/>
 <text x="16" y="688" font-size="13" font-weight="700" letter-spacing="1.2" fill="#59636e">STAGE 2 · IS THE JOB REAL?</text>
-<rect x="260" y="669" width="381.2" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="450.6" y="689" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">Planned · runs on request, uses the local model</text>
+<rect x="260" y="669" width="411.59999999999997" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="465.79999999999995" y="689" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">On request · one company at a time · about a minute</text>
 <g filter="url(#s)"><rect x="0.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
-<rect x="0.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
-<rect x="16.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
-<text x="32.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E1</text>
+<rect x="0.0" y="738" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="16.0" y="738" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="32.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">E1</text>
 <text x="58.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Employer</text>
-<text x="16.0" y="788" font-size="14" fill="#59636e">The local model looks for</text>
-<text x="16.0" y="808" font-size="14" fill="#59636e">the company through</text>
-<text x="16.0" y="828" font-size="14" fill="#59636e">SeekRelay.</text>
+<text x="16.0" y="788" font-size="14" fill="#59636e">The model picks its own</text>
+<text x="16.0" y="808" font-size="14" fill="#59636e">site from what SeekRelay</text>
+<text x="16.0" y="828" font-size="14" fill="#59636e">has found.</text>
 <g filter="url(#s)"><rect x="247.5" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
-<rect x="247.5" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
-<rect x="263.5" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
-<text x="279.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E2</text>
+<rect x="247.5" y="738" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="263.5" y="738" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="279.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">E2</text>
 <text x="305.5" y="756" font-size="17" font-weight="650" fill="#1f2328">Own site</text>
-<text x="263.5" y="788" font-size="14" fill="#59636e">Is the same job on the</text>
-<text x="263.5" y="808" font-size="14" fill="#59636e">employer&#x27;s own website?</text>
+<text x="263.5" y="788" font-size="14" fill="#59636e">It must carry the name; the</text>
+<text x="263.5" y="808" font-size="14" fill="#59636e">text of the job is compared</text>
+<text x="263.5" y="828" font-size="14" fill="#59636e">there.</text>
 <g filter="url(#s)"><rect x="495.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
-<rect x="495.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
-<rect x="511.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
-<text x="527.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E3</text>
+<rect x="495.0" y="738" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="511.0" y="738" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="527.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">E3</text>
 <text x="553.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Reputation</text>
-<text x="511.0" y="788" font-size="14" fill="#59636e">Complaints and reviews;</text>
-<text x="511.0" y="808" font-size="14" fill="#59636e">finding none proves</text>
-<text x="511.0" y="828" font-size="14" fill="#59636e">nothing.</text>
+<text x="511.0" y="788" font-size="14" fill="#59636e">Complaints, if any; finding</text>
+<text x="511.0" y="808" font-size="14" fill="#59636e">none proves nothing.</text>
 <g filter="url(#s)"><rect x="742.5" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
-<rect x="742.5" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
-<rect x="758.5" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
-<text x="774.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E4</text>
+<rect x="742.5" y="738" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="758.5" y="738" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="774.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">E4</text>
 <text x="800.5" y="756" font-size="17" font-weight="650" fill="#1f2328">Evidence</text>
 <text x="758.5" y="788" font-size="14" fill="#59636e">Code keeps only facts</text>
 <text x="758.5" y="808" font-size="14" fill="#59636e">quoted from a page really</text>
 <text x="758.5" y="828" font-size="14" fill="#59636e">opened.</text>
 <g filter="url(#s)"><rect x="990.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
-<rect x="990.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
-<rect x="1006.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
-<text x="1022.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E5</text>
+<rect x="990.0" y="738" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="1006.0" y="738" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="1022.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">E5</text>
 <text x="1048.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Verdict</text>
-<text x="1006.0" y="788" font-size="14" fill="#59636e">Code decides, not the</text>
-<text x="1006.0" y="808" font-size="14" fill="#59636e">model: confirmed, doubts or</text>
-<text x="1006.0" y="828" font-size="14" fill="#59636e">not found.</text>
+<text x="1006.0" y="788" font-size="14" fill="#59636e">Code decides: job on the</text>
+<text x="1006.0" y="808" font-size="14" fill="#59636e">site, a similar one, not</text>
+<text x="1006.0" y="828" font-size="14" fill="#59636e">listed, no site.</text>
 <path d="M212.0,793.0 L243.5,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M459.5,793.0 L491.0,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M707.0,793.0 L738.5,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>

@@ -146,9 +146,9 @@
 <rect x="1006.0" y="758" width="41" height="24" rx="12" fill="#2f81f722"/>
 <text x="1026.5" y="775" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">M15</text>
 <text x="1057.0" y="776" font-size="17" font-weight="650" fill="#1f2328">You decide</text>
-<text x="1006.0" y="808" font-size="14" fill="#59636e">Statuses, assessment,</text>
-<text x="1006.0" y="828" font-size="14" fill="#59636e">comparison and the first</text>
-<text x="1006.0" y="848" font-size="14" fill="#59636e">message.</text>
+<text x="1006.0" y="808" font-size="14" fill="#59636e">Statuses, assessment, and a</text>
+<text x="1006.0" y="828" font-size="14" fill="#59636e">check of the employer on</text>
+<text x="1006.0" y="848" font-size="14" fill="#59636e">request.</text>
 <path d="M212.0,813.0 L243.5,813.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M459.5,813.0 L491.0,813.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M707.0,813.0 L738.5,813.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
@@ -166,13 +166,10 @@
 <path d="M352.5,884 L352.5,964" fill="none" stroke="#2f81f7" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
 <text x="362.5" y="912" font-size="13" fill="#2f81f7">sink: vault</text>
 <text x="515.0" y="990" font-size="14" font-weight="650" fill="#1f2328">Planned:</text>
-<rect x="515.0" y="1006" width="125.60000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="577.8" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">employer check</text>
-<rect x="648.6" y="1006" width="88.60000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="692.9" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">CV import</text>
-<rect x="745.2" y="1006" width="140.4" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="815.4000000000001" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">search by region</text>
-<text x="515.0" y="1064" font-size="14" fill="#59636e">Employer check: the model looks for the company and for the job on its own site.</text>
-<text x="515.0" y="1086" font-size="14" fill="#59636e">CV import: a PDF is read by the same local model and reviewed in the app.</text>
-<text x="515.0" y="1108" font-size="14" fill="#59636e">Search by region: one region and work format per run.</text>
+<rect x="515.0" y="1006" width="88.60000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="559.3" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">CV import</text>
+<rect x="611.6" y="1006" width="140.4" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="681.8000000000001" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">search by region</text>
+<text x="515.0" y="1064" font-size="14" fill="#59636e">CV import: a PDF is read by the same local model and reviewed in the app.</text>
+<text x="515.0" y="1086" font-size="14" fill="#59636e">Search by region: one region and work format per run.</text>
 </g></svg>

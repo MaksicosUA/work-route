@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Archive,
   ShieldCheck,
+  Building2,
 } from "lucide-react";
 import {
   assess,
@@ -58,11 +59,17 @@ import {
   beforeApplication,
   canCheck,
   checkOf,
+  employerOf,
   factsOf,
+  hasCompany,
+  hostOf,
   isArchived,
   noChecks,
+  outcomeKey,
+  outcomeNoteKey,
   parseChecks,
   problemKey,
+  proofKey,
   reasonKey,
   verdictKey,
   type Checks,
@@ -71,6 +78,8 @@ const ALL = "all";
 const ARCHIVE = "archive";
 // After this time an unanswered request most likely means the runner is off.
 const RUNNER_ANSWERS_MS = 60_000;
+// The employer check uses the local model and may stand in its queue.
+const EMPLOYER_ANSWERS_MS = 180_000;
 type Drag = { p: P; x: number; y: number; over: string | null };
 type Undo = { text: string; id: string; from: string };
 export default function App() {
@@ -138,6 +147,15 @@ export default function App() {
       setMsg(t("checkError") + String(e));
     }
   }
+  async function requestEmployerCheck(p: P) {
+    try {
+      await invoke("request_employer_checks", { ids: [p.id] });
+      await loadChecks();
+      setMsg(t("employerSent"));
+    } catch (e) {
+      setMsg(t("checkError") + String(e));
+    }
+  }
   async function returnCard(p: P) {
     try {
       await invoke("keep_position", { id: p.id });
@@ -182,7 +200,10 @@ export default function App() {
     };
   }, []);
   // While a check is on its way, its result is looked up every few seconds.
-  const waiting = Object.keys(checks.pending).length > 0;
+  const waiting =
+    Object.keys(checks.pending).length +
+      Object.keys(checks.employerPending).length >
+    0;
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setInterval(
@@ -455,29 +476,97 @@ export default function App() {
   const checkLabel = (p: P) => {
     if (demo) return null;
     const check = checkOf(p, checks);
-    if (!check && !(p.id in checks.pending)) return null;
+    const employer = employerOf(p, checks);
+    const asked = p.id in checks.pending;
+    if (!check && !asked && !employer) return null;
     return (
       <div className="checkrow">
-        <span
-          className={
-            "checklabel " +
-            (p.id in checks.pending ? "pending" : check?.verdict)
-          }
-        >
-          {p.id in checks.pending
-            ? t("checkPending")
-            : check && t(verdictKey[check.verdict])}
-        </span>
+        {(asked || check) && (
+          <span
+            className={"checklabel " + (asked ? "pending" : check?.verdict)}
+          >
+            {asked ? t("checkPending") : check && t(verdictKey[check.verdict])}
+          </span>
+        )}
+        {employer && (
+          <span className={"checklabel " + employer.outcome}>
+            {t(outcomeKey[employer.outcome])}
+          </span>
+        )}
         {archived(p) && (
           <button onClick={() => returnCard(p)}>{t("returnCard")}</button>
         )}
       </div>
     );
   };
+  const checkedAt = (value: string) => {
+    const at = new Date(value);
+    if (Number.isNaN(at.getTime())) return null;
+    const d = at.toLocaleString(lang === "uk" ? "uk-UA" : "en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    return <small>{t("checkedAt", { d })}</small>;
+  };
+  const employerDetails = (p: P) => {
+    const employer = employerOf(p, checks);
+    const asked = checks.employerPending[p.id];
+    const note = employer && outcomeNoteKey[employer.outcome];
+    return (
+      <section className="checkbox" aria-label={t("employerTitle")}>
+        <h3>{t("employerTitle")}</h3>
+        {asked && (
+          <p>
+            {Date.now() - Date.parse(asked) > EMPLOYER_ANSWERS_MS
+              ? t("employerWaiting")
+              : t("employerPending")}
+          </p>
+        )}
+        {employer ? (
+          <>
+            <p>
+              <span className={"checklabel " + employer.outcome}>
+                {t(outcomeKey[employer.outcome])}
+              </span>{" "}
+              {checkedAt(employer.at)}
+            </p>
+            {note && <p>{t(note)}</p>}
+            {employer.proofs.map((x, i) => (
+              <div className="proof" key={i}>
+                <b>{t(proofKey(x.code))}</b>
+                {x.quote && <blockquote>{x.quote}</blockquote>}
+                {hostOf(x.url) && (
+                  <button
+                    className="textlink"
+                    onClick={() => openSource(x.url)}
+                  >
+                    {t("openLink", { v: hostOf(x.url) })}
+                  </button>
+                )}
+              </div>
+            ))}
+          </>
+        ) : (
+          !asked && (
+            <p>{t(hasCompany(p) ? "employerNone" : "employerNeedsName")}</p>
+          )
+        )}
+        <small className="hint">{t("employerNote")}</small>
+        <div className="checkactions">
+          <button
+            className="secondary"
+            disabled={!hasCompany(p) || !!asked}
+            onClick={() => requestEmployerCheck(p)}
+          >
+            <Building2 size={16} /> {t("employerNow")}
+          </button>
+        </div>
+      </section>
+    );
+  };
   const checkDetails = (p: P) => {
     const check = checkOf(p, checks);
     const asked = checks.pending[p.id];
-    const at = check && new Date(check.at);
     return (
       <section className="checkbox" aria-label={t("checkTitle")}>
         <h3>{t("checkTitle")}</h3>
@@ -494,16 +583,7 @@ export default function App() {
               <span className={"checklabel " + check.verdict}>
                 {t(verdictKey[check.verdict])}
               </span>{" "}
-              {at && !Number.isNaN(at.getTime()) && (
-                <small>
-                  {t("checkedAt", {
-                    d: at.toLocaleString(lang === "uk" ? "uk-UA" : "en-GB", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })}
-                </small>
-              )}
+              {checkedAt(check.at)}
             </p>
             {check.verdict === "unknown" && (
               <p>{t(problemKey(check.problem))}</p>
@@ -1175,6 +1255,7 @@ export default function App() {
                 </div>
                 <small className="hint">{t("ruleNote")}</small>
                 {!demo && checkDetails(detail)}
+                {!demo && employerDetails(detail)}
                 <h3>{t("whyFits")}</h3>
                 <p>
                   {a.matches.length ? a.matches.join(" · ") : t("noMatchesAdd")}

@@ -16,8 +16,34 @@ export type Checks = {
   latest: Record<string, Check>;
   pending: Record<string, string>;
   kept: string[];
+  employers: Record<string, Employer>;
+  employerPending: Record<string, string>;
 };
-export const noChecks: Checks = { latest: {}, pending: {}, kept: [] };
+export const noChecks: Checks = {
+  latest: {},
+  pending: {},
+  kept: [],
+  employers: {},
+  employerPending: {},
+};
+// The second check: the local model looks for the employer, code keeps only
+// what it could prove. `url` and `company` say what was checked.
+export type Outcome =
+  | "confirmed"
+  | "similar_job"
+  | "not_listed"
+  | "list_unread"
+  | "not_found"
+  | "complaints"
+  | "no_company"
+  | "unavailable";
+export type Employer = {
+  at: string;
+  outcome: Outcome;
+  url: string;
+  company: string;
+  proofs: { code: string; url: string; quote: string }[];
+};
 const verdicts: Verdict[] = ["open", "closed", "doubtful", "unknown"];
 const record = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" && !Array.isArray(x)
@@ -26,7 +52,7 @@ const record = (x: unknown): Record<string, unknown> =>
 const text = (x: unknown) => (typeof x === "string" ? x : "");
 // What cannot be read is left out: the card is then simply not checked.
 export function parseChecks(raw: unknown): Checks {
-  const { latest, pending, kept } = record(raw);
+  const { latest, pending, kept, employers, employer_pending } = record(raw);
   const checks: Record<string, Check> = {};
   for (const [id, row] of Object.entries(record(latest))) {
     const { checked_at, result } = record(row);
@@ -44,7 +70,29 @@ export function parseChecks(raw: unknown): Checks {
       facts: record(r.facts),
     };
   }
+  const found: Record<string, Employer> = {};
+  for (const [id, row] of Object.entries(record(employers))) {
+    const { checked_at, result } = record(row);
+    const r = record(result);
+    const outcome = r.outcome as Outcome;
+    if (!Object.keys(outcomeKey).includes(outcome)) continue;
+    found[id] = {
+      at: text(checked_at),
+      outcome,
+      url: text(r.url),
+      company: text(r.company),
+      proofs: (Array.isArray(r.proofs) ? r.proofs : [])
+        .map(record)
+        .map((x) => ({
+          code: text(x.code),
+          url: text(x.url),
+          quote: text(x.quote),
+        })),
+    };
+  }
   return {
+    employers: found,
+    employerPending: record(employer_pending) as Record<string, string>,
     latest: checks,
     pending: record(pending) as Record<string, string>,
     kept: Array.isArray(kept) ? kept.filter((x) => typeof x === "string") : [],
@@ -114,4 +162,51 @@ export function factsOf(check: Check, now = new Date()): Fact[] {
   if (f.repeated === true) facts.push({ key: "factRepeated", vars: {} });
   if (f.renewed === true) facts.push({ key: "factRenewed", vars: {} });
   return facts;
+}
+// Label on the card and headline in the open card.
+export const outcomeKey: Record<Outcome, Key> = {
+  confirmed: "employerConfirmed",
+  similar_job: "employerSimilar",
+  not_listed: "employerNotListed",
+  list_unread: "employerListUnread",
+  not_found: "employerNotFound",
+  complaints: "employerComplaints",
+  no_company: "employerNoCompany",
+  unavailable: "employerUnavailable",
+};
+// What a result does and does not mean, shown under the headline.
+export const outcomeNoteKey: Partial<Record<Outcome, Key>> = {
+  similar_job: "noteSimilar",
+  not_listed: "noteNotListed",
+  list_unread: "noteListUnread",
+  not_found: "noteNotFound",
+  complaints: "noteComplaints",
+  unavailable: "noteUnavailable",
+};
+const proofKeys: Record<string, Key> = {
+  site: "proofSite",
+  job: "proofJob",
+  similar_job: "proofSimilar",
+  complaint: "proofComplaint",
+};
+export const proofKey = (code: string): Key => proofKeys[code] ?? "reasonOther";
+// A result for another company or link is void, like in checkOf.
+export const employerOf = (p: P, c: Checks): Employer | null => {
+  const found = c.employers[p.id];
+  return found &&
+    found.url === (p.url ?? "") &&
+    found.company === (p.company ?? "")
+    ? found
+    : null;
+};
+export const hasCompany = (p: P) =>
+  !!p.company?.trim() && p.company !== "не указано";
+// The host of a web link, or "" for anything that must not become a link.
+export function hostOf(url: string): string {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return /^https?:$/.test(protocol) ? hostname : "";
+  } catch {
+    return "";
+  }
 }

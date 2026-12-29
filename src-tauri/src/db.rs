@@ -14,8 +14,8 @@ pub fn open(path: &Path) -> Result<Connection, String> {
     check_tables(&conn)?;
     Ok(conn)
 }
-// The tables of the posting check (docs/vacancy-check). The agent runner writes `checks` and
-// `posting_texts` and removes requests; everything else is written here.
+// The tables of the posting check (docs/vacancy-check). The agent runner writes `checks`,
+// `posting_texts` and `employer_checks` and removes requests; everything else is written here.
 fn check_tables(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS check_requests(position_id TEXT PRIMARY KEY NOT NULL, requested_at TEXT NOT NULL);
@@ -23,7 +23,10 @@ fn check_tables(conn: &Connection) -> Result<(), String> {
          CREATE INDEX IF NOT EXISTS checks_by_position ON checks(position_id, id);
          CREATE TABLE IF NOT EXISTS posting_texts(position_id TEXT NOT NULL, url TEXT NOT NULL, saved_at TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY(position_id, url));
          CREATE TABLE IF NOT EXISTS kept(position_id TEXT PRIMARY KEY NOT NULL);
-         CREATE TABLE IF NOT EXISTS status_log(id INTEGER PRIMARY KEY AUTOINCREMENT, position_id TEXT NOT NULL, previous TEXT, status TEXT NOT NULL, changed_at TEXT NOT NULL);",
+         CREATE TABLE IF NOT EXISTS status_log(id INTEGER PRIMARY KEY AUTOINCREMENT, position_id TEXT NOT NULL, previous TEXT, status TEXT NOT NULL, changed_at TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS employer_requests(position_id TEXT PRIMARY KEY NOT NULL, requested_at TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS employer_checks(id INTEGER PRIMARY KEY AUTOINCREMENT, position_id TEXT NOT NULL, checked_at TEXT NOT NULL, data TEXT NOT NULL);
+         CREATE INDEX IF NOT EXISTS employer_checks_by_position ON employer_checks(position_id, id);",
     )
     .map_err(|e| e.to_string())
 }
@@ -105,16 +108,34 @@ pub fn delete(conn: &Connection, id: &str) -> Result<(), String> {
         "posting_texts",
         "kept",
         "status_log",
+        "employer_requests",
+        "employer_checks",
     ] {
         tx.execute(&format!("DELETE FROM {table} WHERE position_id=?1"), [id])
             .map_err(|e| e.to_string())?;
     }
     tx.commit().map_err(|e| e.to_string())
 }
-/// The latest check of every card, the cards that wait for a check and the cards kept out of the archive.
+/// The latest results of both checks, the cards that wait for one and the cards kept out of the archive.
 pub fn checks(conn: &Connection) -> Result<Value, String> {
     let mut stmt = conn
-        .prepare("SELECT position_id, checked_at, data FROM checks WHERE id IN (SELECT max(id) FROM checks GROUP BY position_id)")
+        .prepare("SELECT position_id FROM kept")
+        .map_err(|e| e.to_string())?;
+    let kept: Vec<String> = stmt
+        .query_map([], |r| r.get(0))
+        .and_then(|rows| rows.collect())
+        .map_err(|e| e.to_string())?;
+    Ok(json!({
+        "latest": latest(conn, "checks")?,
+        "pending": pending(conn, "check_requests")?,
+        "kept": kept,
+        "employers": latest(conn, "employer_checks")?,
+        "employer_pending": pending(conn, "employer_requests")?,
+    }))
+}
+fn latest(conn: &Connection, table: &str) -> Result<Value, String> {
+    let mut stmt = conn
+        .prepare(&format!("SELECT position_id, checked_at, data FROM {table} WHERE id IN (SELECT max(id) FROM {table} GROUP BY position_id)"))
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map([], |r| {
@@ -125,39 +146,43 @@ pub fn checks(conn: &Connection) -> Result<Value, String> {
             ))
         })
         .map_err(|e| e.to_string())?;
-    let mut latest = serde_json::Map::new();
+    let mut found = serde_json::Map::new();
     for row in rows {
         let (id, at, data) = row.map_err(|e| e.to_string())?;
         // A row this version cannot read is left out: the card is then shown as not checked.
         if let Ok(result @ Value::Object(_)) = serde_json::from_str::<Value>(&data) {
-            latest.insert(id, json!({"checked_at": at, "result": result}));
+            found.insert(id, json!({"checked_at": at, "result": result}));
         }
     }
-    let mut pending = serde_json::Map::new();
+    Ok(found.into())
+}
+fn pending(conn: &Connection, table: &str) -> Result<Value, String> {
     let mut stmt = conn
-        .prepare("SELECT position_id, requested_at FROM check_requests")
+        .prepare(&format!(
+            "SELECT position_id, requested_at FROM {table}"
+        ))
         .map_err(|e| e.to_string())?;
+    let mut found = serde_json::Map::new();
     for row in stmt
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
         .map_err(|e| e.to_string())?
     {
         let (id, at) = row.map_err(|e| e.to_string())?;
-        pending.insert(id, at.into());
+        found.insert(id, at.into());
     }
-    let mut stmt = conn
-        .prepare("SELECT position_id FROM kept")
-        .map_err(|e| e.to_string())?;
-    let kept: Vec<String> = stmt
-        .query_map([], |r| r.get(0))
-        .and_then(|rows| rows.collect())
-        .map_err(|e| e.to_string())?;
-    Ok(json!({"latest": latest, "pending": pending, "kept": kept}))
+    Ok(found.into())
 }
 pub fn request_checks(conn: &Connection, ids: &[String]) -> Result<(), String> {
+    request(conn, "check_requests", ids)
+}
+pub fn request_employer_checks(conn: &Connection, ids: &[String]) -> Result<(), String> {
+    request(conn, "employer_requests", ids)
+}
+fn request(conn: &Connection, table: &str, ids: &[String]) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     for id in ids {
         tx.execute(
-            &format!("INSERT OR REPLACE INTO check_requests(position_id,requested_at) SELECT id,{NOW} FROM positions WHERE id=?1"),
+            &format!("INSERT OR REPLACE INTO {table}(position_id,requested_at) SELECT id,{NOW} FROM positions WHERE id=?1"),
             [id],
         )
         .map_err(|e| e.to_string())?;
@@ -236,7 +261,7 @@ mod tests {
                 .unwrap();
             assert_eq!(kept, data);
             assert_eq!(count(&c, "status_log"), 0);
-            assert_eq!(checks(&c).unwrap(), json!({"latest":{},"pending":{},"kept":[]}));
+            assert_eq!(checks(&c).unwrap(), json!({"latest":{},"pending":{},"kept":[],"employers":{},"employer_pending":{}}));
         }
     }
     #[test]
@@ -283,6 +308,21 @@ mod tests {
         );
     }
     #[test]
+    fn employer_checks_are_kept_apart_from_page_checks() {
+        let d = tempfile::tempdir().unwrap();
+        let c = open(&d.path().join("a.db")).unwrap();
+        save(&c, &json!({"id":"1","title":"Python"})).unwrap();
+        request_employer_checks(&c, &["1".into(), "none".into()]).unwrap();
+        for (at, data) in [("a", r#"{"outcome":"not_found"}"#), ("b", r#"{"outcome":"confirmed"}"#)] {
+            c.execute("INSERT INTO employer_checks(position_id,checked_at,data) VALUES('1',?1,?2)", [at, data])
+                .unwrap();
+        }
+        let all = checks(&c).unwrap();
+        assert_eq!((&all["latest"], &all["pending"]), (&json!({}), &json!({})));
+        assert_eq!(all["employers"], json!({"1":{"checked_at":"b","result":{"outcome":"confirmed"}}}));
+        assert_eq!(all["employer_pending"].as_object().unwrap().len(), 1);
+    }
+    #[test]
     fn requests_and_kept_cards_need_a_card() {
         let d = tempfile::tempdir().unwrap();
         let c = open(&d.path().join("a.db")).unwrap();
@@ -308,6 +348,11 @@ mod tests {
                 .unwrap();
         }
         request_checks(&c, &["1".into(), "2".into()]).unwrap();
+        request_employer_checks(&c, &["1".into(), "2".into()]).unwrap();
+        for id in ["1", "2"] {
+            c.execute("INSERT INTO employer_checks(position_id,checked_at,data) VALUES(?1,'t','{}')", [id])
+                .unwrap();
+        }
         delete(&c, "1").unwrap();
         for table in [
             "positions",
@@ -316,6 +361,8 @@ mod tests {
             "posting_texts",
             "kept",
             "status_log",
+            "employer_requests",
+            "employer_checks",
         ] {
             assert_eq!(count(&c, table), 1, "{table}");
         }

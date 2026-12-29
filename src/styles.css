@@ -1697,11 +1697,12 @@ nav button.over {
 .checkrow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
 .checkrow button {
+  margin-left: auto;
   background: none;
   border: 0;
   padding: 0;
@@ -1715,7 +1716,8 @@ nav button.over {
   background: #243754;
   color: #aec9f4;
 }
-.checklabel.open {
+.checklabel.open,
+.checklabel.confirmed {
   background: #22473a;
   color: #a1e4bd;
 }
@@ -1723,7 +1725,8 @@ nav button.over {
   background: #4d2830;
   color: #f5b5bd;
 }
-.checklabel.doubtful {
+.checklabel.doubtful,
+.checklabel.complaints {
   background: #463822;
   color: #ebca91;
 }
@@ -1747,4 +1750,7 @@ nav button.over {
 }
 .archivenav {
   margin-top: 8px;
+}
+.proof {
+  margin: 10px 0;
 }

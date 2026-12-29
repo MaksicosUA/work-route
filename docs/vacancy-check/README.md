@@ -1,15 +1,15 @@
 # Posting check: is this job still real?
 
-**Status: stage 1 is specified and agreed on 29 December 2026. It is built in Work Route 1.7.0 and in agent-runner (`workroute.check_postings: true`).**
+**Status: stage 1 is specified and agreed on 29 December 2026. It is built in Work Route 1.7.0 and in agent-runner (`workroute.check_postings: true`). Stage 2, the employer check, is built in Work Route 1.8.0 and in agent-runner (`workroute.employer_model`: a profile of models.yaml).**
 
 Saved postings go stale and some were never real. This check puts a label with reasons on a card and moves closed ones to an archive. It never deletes a card, never changes its status and never contacts an employer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/posting-check-dark.svg">
-  <img alt="Stage 1, built: open the page of a saved card, make sure it is the right page, test it for being closed and for warning signs, keep and show the result. Stage 2, planned: look for the employer, the job on its own site and complaints; code keeps only quoted facts and decides." src="../assets/posting-check-light.svg">
+  <img alt="Stage 1, built: open the page of a saved card, make sure it is the right page, test it for being closed and for warning signs, keep and show the result. Stage 2, on request: the model picks the employer's own site, code compares the text of the job there, keeps only quoted complaints and decides." src="../assets/posting-check-light.svg">
 </picture>
 
-**What the check says today.** It answers whether the posting is still open. It does not say whether the job is real: a made-up job with a working page gets “Page is open”. That question belongs to stage 2.
+**What each stage says.** Stage 1 answers whether the posting is still open: a made-up job with a working page gets “Page is open”. Stage 2 looks for evidence that the employer and the job exist.
 
 ## What can be known, and what cannot
 
@@ -47,7 +47,7 @@ No language model takes part. The same page always gives the same answer.
 | `doubtful` | Doubts | The page is open and at least one rule D1–D3 |
 | `unknown` | Could not check | No link, the site refused, a timeout, a login page, an unreadable page, or a page about something else, such as a list of jobs |
 
-“Confirmed” is deliberately missing: one page cannot confirm an employer. It arrives with stage 2. A site that refuses automatic requests gives `unknown`, never a doubt.
+“Confirmed” is deliberately missing: one page cannot confirm an employer. That is stage 2. A site that refuses automatic requests gives `unknown`, never a doubt.
 
 ### Rules
 
@@ -100,6 +100,8 @@ New tables, created by the app. The runner refuses to check if they are missing.
 | `check_requests` | `position_id` (key), `requested_at` | the app adds, the runner removes |
 | `checks` | `id`, `position_id`, `first_at`, `checked_at`, `data` | the runner. The same result again only moves `checked_at`, so the rows are the history of changes |
 | `posting_texts` | `position_id` + `url` (key), `saved_at`, `text` | the runner, once per link |
+| `employer_requests` | `position_id` (key), `requested_at` | the app adds, the runner removes |
+| `employer_checks` | `id`, `position_id`, `checked_at`, `data` | the runner; `data` names the company and the link that were checked, a result for others is not shown |
 | `kept` | `position_id` (key) | the app, when the user returns a card from the archive |
 | `status_log` | `id`, `position_id`, `previous`, `status`, `changed_at` | the app, on every status change |
 
@@ -147,9 +149,9 @@ Deleting a card in the app deletes its rows in all of them.
 - cards and statuses are byte for byte the same before and after a check, also for archived cards;
 - the app opens an older database and keeps every card.
 
-## Next stage
+## Stage 2: the employer check
 
-**Stage 2, the employer check, on request.** Does the employer exist, and is this job on its own site? A trial version exists in agent-runner; the button in the app does not yet.
+Does the employer exist, and is this job on its own site? It runs only on request, for one card, because it uses the local model for about a minute. Requests wait in the database: for the search and the model to answer, and for a running task to finish.
 
 | Step | Who | What |
 |---|---|---|

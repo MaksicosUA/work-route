@@ -4,11 +4,17 @@ import {
   beforeApplication,
   canCheck,
   checkOf,
+  employerOf,
   factsOf,
+  hasCompany,
+  hostOf,
   isArchived,
   noChecks,
+  outcomeKey,
+  outcomeNoteKey,
   parseChecks,
   problemKey,
+  proofKey,
   reasonKey,
 } from "../src/check.ts";
 import { statuses } from "../src/model.ts";
@@ -132,4 +138,76 @@ test("only web links can be checked", () => {
   assert.equal(canCheck(card), true);
   for (const bad of ["", "ftp://a", "javascript:alert(1)"])
     assert.equal(canCheck({ ...card, url: bad }), false);
+});
+const employer = (outcome: unknown, more: object = {}) => ({
+  employers: {
+    "1": {
+      checked_at: "2026-12-30T10:00:00Z",
+      result: {
+        rules: 1,
+        url,
+        company: "Example",
+        outcome,
+        proofs: [
+          { code: "site", url: "https://example.org/", quote: "Example" },
+        ],
+        ...more,
+      },
+    },
+  },
+  employer_pending: { "2": "2026-12-30T10:00:00Z" },
+});
+test("an employer result belongs to a company and a link", () => {
+  const checks = parseChecks(employer("confirmed"));
+  const mine = { ...card, company: "Example" };
+  assert.equal(employerOf(mine, checks)?.outcome, "confirmed");
+  assert.deepEqual(employerOf(mine, checks)?.proofs, [
+    { code: "site", url: "https://example.org/", quote: "Example" },
+  ]);
+  assert.equal(employerOf({ ...mine, company: "Other" }, checks), null);
+  assert.equal(
+    employerOf({ ...mine, url: "https://jobs.example.org/43" }, checks),
+    null,
+  );
+  assert.deepEqual(Object.keys(checks.employerPending), ["2"]);
+  assert.deepEqual([checks.latest, checks.pending], [{}, {}]);
+});
+test("an employer result never archives a card", () => {
+  for (const outcome of Object.keys(outcomeKey))
+    assert.equal(
+      isArchived(
+        { ...card, company: "Example" },
+        parseChecks(employer(outcome)),
+      ),
+      false,
+    );
+});
+test("broken employer data is left out", () => {
+  for (const outcome of ["great", undefined, "toString", 5])
+    assert.deepEqual(parseChecks(employer(outcome)).employers, {});
+  assert.deepEqual(
+    parseChecks(employer("not_found", { proofs: "x", company: 5 })).employers[
+      "1"
+    ].proofs,
+    [],
+  );
+});
+test("every employer outcome and proof has a text of its own", () => {
+  for (const lang of ["uk", "en"] as const) {
+    const keys = [
+      ...Object.values(outcomeKey),
+      ...Object.values(outcomeNoteKey),
+      ...["site", "job", "similar_job", "complaint"].map(proofKey),
+    ];
+    assert.equal(new Set(keys.map((k) => t(lang, k))).size, keys.length);
+  }
+});
+test("only web links of a proof become links, a company needs a name", () => {
+  assert.equal(hostOf("https://www.example.org/a"), "www.example.org");
+  for (const bad of ["javascript:alert(1)", "file:///etc/passwd", "x", ""])
+    assert.equal(hostOf(bad), "");
+  assert.equal(hasCompany({ ...card, company: "Example" }), true);
+  for (const company of ["", " ", "не указано"])
+    assert.equal(hasCompany({ ...card, company }), false);
+  assert.equal(hasCompany(card), false);
 });
