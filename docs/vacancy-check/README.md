@@ -4,6 +4,13 @@
 
 Saved postings go stale and some were never real. This check puts a label with reasons on a card and moves closed ones to an archive. It never deletes a card, never changes its status and never contacts an employer.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/posting-check-dark.svg">
+  <img alt="Stage 1, built: open the page of a saved card, make sure it is the right page, test it for being closed and for warning signs, keep and show the result. Stage 2, planned: look for the employer, the job on its own site and complaints; code keeps only quoted facts and decides." src="../assets/posting-check-light.svg">
+</picture>
+
+**What the check says today.** It answers whether the posting is still open. It does not say whether the job is real: a made-up job with a working page gets “Page is open”. That question belongs to stage 2.
+
 ## What can be known, and what cannot
 
 | Case | Can it be shown from public pages? | Stage |
@@ -114,7 +121,7 @@ Deleting a card in the app deletes its rows in all of them.
 - A check belongs to a link: after the user changes the link, the old result is shown as outdated.
 - The text of the posting (up to 20 KB, no markup) is stored once per link, from the first check that found the page open. Quotes have up to 200 characters.
 - Page text is untrusted: it is shown as plain text and never as HTML.
-- `status_log` prepares stage 3. Outcomes cannot be collected afterwards, so recording starts now. It stays in the local database.
+- All of these tables stay in the local database. Nothing of them is sent anywhere.
 
 ### Opening pages safely and politely
 
@@ -140,20 +147,38 @@ Deleting a card in the app deletes its rows in all of them.
 - cards and statuses are byte for byte the same before and after a check, also for archived cards;
 - the app opens an older database and keeps every card.
 
-## Later stages
+## Next stage
 
-**Stage 2, the employer check, on request.** The local model searches through SeekRelay: does the employer exist, is the job on its own site, are there complaints. The model only collects facts with a link and a quote; code confirms that the quote is on a page that was really opened and computes the verdict. The new verdict is `confirmed`: the job was found on the employer's own site.
+**Stage 2, the employer check, on request.** Does the employer exist, and is this job on its own site? A trial version exists in agent-runner; the button in the app does not yet.
 
-**Stage 3, learning from outcomes.** Only when there is something to learn from. A public set exists for **fraudulent** postings (17,880 postings, used in [5]), but it does not label closed or ghost jobs, and its texts are in English. Our own labels come from `status_log`: an answer, an interview, silence for 30 days. Silence is a weak label, because a rejection without a reply looks the same. A trained model has to beat the stage 1 and 2 rules on postings it has not seen, otherwise the rules stay.
+| Step | Who | What |
+|---|---|---|
+| E1 | code | Three searches through SeekRelay from the company name and the job title. Nothing about the user goes into them |
+| E2 | local model | Picks the employer's own site and pages with complaints from the numbered results, or nothing. It cannot add an address |
+| E3 | code | Opens the site. Without the company's name in its address or titles it is dropped |
+| E4 | code | Follows the career links of that site, also to a hiring system it links to, and compares the text of the job with the saved posting |
+| E5 | local model, then code | Sentences about fraud, unpaid work or a fee are copied from pages that were opened. Code drops a quote that is not on the page or does not name the company nearby |
+
+| Result | Meaning |
+|---|---|
+| `confirmed` | The same text (a quarter of its runs of four words or more) is on the employer's own site |
+| `similar_job` | The employer looks for somebody with the same title, but the text differs |
+| `not_listed` | The site has a list of jobs, this one is not in it |
+| `list_unread` | The site is there, but its list of jobs is missing or needs scripts |
+| `not_found` | No site of this employer was found. **Not an accusation:** small companies may have none |
+| `complaints` | Quoted complaints were found |
+| `unavailable` | The search did not work |
+
+What it does not show: a site and a job on it can be made up as well, and an agency posts jobs of others under its own name. The result is evidence for the user, not a verdict about a company.
 
 ## Decisions
 
 29 December 2026:
 
 1. Checks run for new cards, once a day for cards before an application, and on request.
-2. A closed card is archived automatically and never deleted. Archived cards with their checks are the start of our own data set.
+2. A closed card is archived automatically and never deleted.
 3. Status changes are recorded from stage 1 on, in the local database only.
-4. The text of a posting is kept from its first successful check, in the local database only: a closed page often no longer has it, and a data set is of no use without it.
+4. The text of a posting is kept from its first successful check, in the local database only: a closed page often no longer has it.
 
 ## Sources
 
@@ -161,4 +186,3 @@ Deleting a card in the app deletes its rows in all of them.
 2. US Federal Trade Commission, [Job Scams](https://consumer.ftc.gov/articles/job-scams), March 2023.
 3. Hunter Ng, [Why is it so hard to find a job now? Enter Ghost Jobs](https://arxiv.org/abs/2410.21771), arXiv 2410.21771, 29 October 2024.
 4. Caleb Mathison, [Classification of ghost job listings: A two step BERT approach](https://commons.emich.edu/honors/881), Eastern Michigan University.
-5. [Detecting Fake Job Postings Using Bidirectional LSTM](https://arxiv.org/abs/2304.02019), arXiv 2304.02019.

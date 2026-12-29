@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 962" width="1280" height="962" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>How Work Route checks a saved job posting</title>
+<defs><filter id="s" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1f232822"/></filter><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f81f7"/></marker><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d29922"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e5534b"/></marker><marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2da44e"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8957e5"/></marker></defs>
+<rect x="0" y="0" width="1280" height="962" rx="20" fill="#f6f8fa"/>
+<g transform="translate(40,0)">
+<text x="0" y="52" font-size="26" font-weight="700" fill="#1f2328">How Work Route checks a saved job posting</text>
+<text x="0" y="80" font-size="15" fill="#59636e">P1 → P9 works today, by rules and without a language model. Red: closed or doubtful. Amber: could not check, asked again later. Violet: planned.</text>
+<text x="0" y="146" font-size="13" font-weight="700" letter-spacing="1.2" fill="#59636e">STAGE 1 · IS THE POSTING STILL OPEN?</text>
+<g filter="url(#s)"><rect x="0.0" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="0.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="16.0" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="32.0" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P1</text>
+<text x="58.0" y="192" font-size="17" font-weight="650" fill="#1f2328">Saved card</text>
+<text x="16.0" y="224" font-size="14" fill="#59636e">New cards within 10 min,</text>
+<text x="16.0" y="244" font-size="14" fill="#59636e">open ones daily, any card</text>
+<text x="16.0" y="264" font-size="14" fill="#59636e">on request.</text>
+<g filter="url(#s)"><rect x="247.5" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="247.5" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="263.5" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="279.5" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P2</text>
+<text x="305.5" y="192" font-size="17" font-weight="650" fill="#1f2328">Open the page</text>
+<text x="263.5" y="224" font-size="14" fill="#59636e">Public sites only,</text>
+<text x="263.5" y="244" font-size="14" fill="#59636e">robots.txt respected, 15 s</text>
+<text x="263.5" y="264" font-size="14" fill="#59636e">and 3 MB at most.</text>
+<g filter="url(#s)"><rect x="495.0" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="495.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="511.0" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="527.0" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P3</text>
+<text x="553.0" y="192" font-size="17" font-weight="650" fill="#1f2328">Right page?</text>
+<text x="511.0" y="224" font-size="14" fill="#59636e">Its data or title must name</text>
+<text x="511.0" y="244" font-size="14" fill="#59636e">this job; a list of jobs</text>
+<text x="511.0" y="264" font-size="14" fill="#59636e">does not count.</text>
+<g filter="url(#s)"><rect x="742.5" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="742.5" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="758.5" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="774.5" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P4</text>
+<text x="800.5" y="192" font-size="17" font-weight="650" fill="#1f2328">Closed?</text>
+<text x="758.5" y="224" font-size="14" fill="#59636e">The page is gone, its date</text>
+<text x="758.5" y="244" font-size="14" fill="#59636e">has passed, or the text</text>
+<text x="758.5" y="264" font-size="14" fill="#59636e">says so.</text>
+<g filter="url(#s)"><rect x="990.0" y="160" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="990.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="1006.0" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="1022.0" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P5</text>
+<text x="1048.0" y="192" font-size="17" font-weight="650" fill="#1f2328">Warning signs</text>
+<text x="1006.0" y="224" font-size="14" fill="#59636e">A fee, forwarding money or</text>
+<text x="1006.0" y="244" font-size="14" fill="#59636e">reshipping parcels in the</text>
+<text x="1006.0" y="264" font-size="14" fill="#59636e">text.</text>
+<path d="M212.0,229.0 L243.5,229.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M459.5,229.0 L491.0,229.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M707.0,229.0 L738.5,229.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M954.5,229.0 L986.0,229.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M352.5,300 L352.5,321" fill="none" stroke="#d29922" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ay)"/>
+<rect x="294.9" y="324" width="115.19999999999999" height="30" rx="15" fill="#d299221f" stroke="#d29922"/>
+<text x="352.5" y="344" font-size="13.5" font-weight="600" text-anchor="middle" fill="#d29922">Site refuses</text>
+<path d="M600.0,300 L600.0,321" fill="none" stroke="#d29922" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ay)"/>
+<rect x="542.4" y="324" width="115.19999999999999" height="30" rx="15" fill="#d299221f" stroke="#d29922"/>
+<text x="600.0" y="344" font-size="13.5" font-weight="600" text-anchor="middle" fill="#d29922">Another page</text>
+<path d="M847.5,300 L847.5,321" fill="none" stroke="#e5534b" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="774.7" y="324" width="145.6" height="30" rx="15" fill="#e5534b1f" stroke="#e5534b"/>
+<text x="847.5" y="344" font-size="13.5" font-weight="600" text-anchor="middle" fill="#e5534b">Closed → archive</text>
+<path d="M1095.0,300 L1095.0,321" fill="none" stroke="#e5534b" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="1014.6" y="324" width="160.79999999999998" height="30" rx="15" fill="#e5534b1f" stroke="#e5534b"/>
+<text x="1095.0" y="344" font-size="13.5" font-weight="600" text-anchor="middle" fill="#e5534b">Doubts, with quote</text>
+<path d="M1202.0,229.0 L1214.0,229.0 L1214.0,392 L105.0,392 L105.0,428" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<text x="121.0" y="418" font-size="13" font-weight="700" letter-spacing="1.2" fill="#59636e">RESULT</text>
+<g filter="url(#s)"><rect x="0.0" y="432" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="0.0" y="446" width="4" height="110" rx="2" fill="#2da44e"/>
+<rect x="16.0" y="446" width="32" height="24" rx="12" fill="#2da44e22"/>
+<text x="32.0" y="463" font-size="13" font-weight="700" text-anchor="middle" fill="#2da44e">P6</text>
+<text x="58.0" y="464" font-size="17" font-weight="650" fill="#1f2328">Page is open</text>
+<text x="16.0" y="496" font-size="14" fill="#59636e">Nothing says it is closed.</text>
+<text x="16.0" y="516" font-size="14" fill="#59636e">This does not prove the job</text>
+<text x="16.0" y="536" font-size="14" fill="#59636e">is real.</text>
+<g filter="url(#s)"><rect x="247.5" y="432" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="247.5" y="446" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="263.5" y="446" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="279.5" y="463" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P7</text>
+<text x="305.5" y="464" font-size="17" font-weight="650" fill="#1f2328">Keep</text>
+<text x="263.5" y="496" font-size="14" fill="#59636e">Verdict, quote and posting</text>
+<text x="263.5" y="516" font-size="14" fill="#59636e">text, in the local database</text>
+<text x="263.5" y="536" font-size="14" fill="#59636e">only.</text>
+<g filter="url(#s)"><rect x="495.0" y="432" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="495.0" y="446" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="511.0" y="446" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="527.0" y="463" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P8</text>
+<text x="553.0" y="464" font-size="17" font-weight="650" fill="#1f2328">Show</text>
+<text x="511.0" y="496" font-size="14" fill="#59636e">A label on the card, the</text>
+<text x="511.0" y="516" font-size="14" fill="#59636e">reasons with quotes, the</text>
+<text x="511.0" y="536" font-size="14" fill="#59636e">archive.</text>
+<g filter="url(#s)"><rect x="742.5" y="432" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="742.5" y="446" width="4" height="110" rx="2" fill="#2f81f7"/>
+<rect x="758.5" y="446" width="32" height="24" rx="12" fill="#2f81f722"/>
+<text x="774.5" y="463" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">P9</text>
+<text x="800.5" y="464" font-size="17" font-weight="650" fill="#1f2328">You decide</text>
+<text x="758.5" y="496" font-size="14" fill="#59636e">Nothing is deleted; an</text>
+<text x="758.5" y="516" font-size="14" fill="#59636e">archived card can be</text>
+<text x="758.5" y="536" font-size="14" fill="#59636e">returned.</text>
+<path d="M212.0,501.0 L243.5,501.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M459.5,501.0 L491.0,501.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M707.0,501.0 L738.5,501.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<text x="990.0" y="462" font-size="14" font-weight="650" fill="#1f2328">Every verdict is shown,</text>
+<text x="990.0" y="486" font-size="14" fill="#59636e">also “closed”, “doubts” and</text>
+<text x="990.0" y="507" font-size="14" fill="#59636e">“could not check”, each</text>
+<text x="990.0" y="528" font-size="14" fill="#59636e">with its reason.</text>
+<rect x="-14" y="658" width="1228" height="232" rx="18" fill="none" stroke="#afb8c1" stroke-dasharray="7 7"/>
+<text x="16" y="688" font-size="13" font-weight="700" letter-spacing="1.2" fill="#59636e">STAGE 2 · IS THE JOB REAL?</text>
+<rect x="260" y="669" width="381.2" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="450.6" y="689" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">Planned · runs on request, uses the local model</text>
+<g filter="url(#s)"><rect x="0.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="0.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
+<rect x="16.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
+<text x="32.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E1</text>
+<text x="58.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Employer</text>
+<text x="16.0" y="788" font-size="14" fill="#59636e">The local model looks for</text>
+<text x="16.0" y="808" font-size="14" fill="#59636e">the company through</text>
+<text x="16.0" y="828" font-size="14" fill="#59636e">SeekRelay.</text>
+<g filter="url(#s)"><rect x="247.5" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="247.5" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
+<rect x="263.5" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
+<text x="279.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E2</text>
+<text x="305.5" y="756" font-size="17" font-weight="650" fill="#1f2328">Own site</text>
+<text x="263.5" y="788" font-size="14" fill="#59636e">Is the same job on the</text>
+<text x="263.5" y="808" font-size="14" fill="#59636e">employer&#x27;s own website?</text>
+<g filter="url(#s)"><rect x="495.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="495.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
+<rect x="511.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
+<text x="527.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E3</text>
+<text x="553.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Reputation</text>
+<text x="511.0" y="788" font-size="14" fill="#59636e">Complaints and reviews;</text>
+<text x="511.0" y="808" font-size="14" fill="#59636e">finding none proves</text>
+<text x="511.0" y="828" font-size="14" fill="#59636e">nothing.</text>
+<g filter="url(#s)"><rect x="742.5" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="742.5" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
+<rect x="758.5" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
+<text x="774.5" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E4</text>
+<text x="800.5" y="756" font-size="17" font-weight="650" fill="#1f2328">Evidence</text>
+<text x="758.5" y="788" font-size="14" fill="#59636e">Code keeps only facts</text>
+<text x="758.5" y="808" font-size="14" fill="#59636e">quoted from a page really</text>
+<text x="758.5" y="828" font-size="14" fill="#59636e">opened.</text>
+<g filter="url(#s)"><rect x="990.0" y="724" width="210" height="138" rx="14" fill="#ffffff" stroke="#d0d7de"/></g>
+<rect x="990.0" y="738" width="4" height="110" rx="2" fill="#8957e5"/>
+<rect x="1006.0" y="738" width="32" height="24" rx="12" fill="#8957e522"/>
+<text x="1022.0" y="755" font-size="13" font-weight="700" text-anchor="middle" fill="#8957e5">E5</text>
+<text x="1048.0" y="756" font-size="17" font-weight="650" fill="#1f2328">Verdict</text>
+<text x="1006.0" y="788" font-size="14" fill="#59636e">Code decides, not the</text>
+<text x="1006.0" y="808" font-size="14" fill="#59636e">model: confirmed, doubts or</text>
+<text x="1006.0" y="828" font-size="14" fill="#59636e">not found.</text>
+<path d="M212.0,793.0 L243.5,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M459.5,793.0 L491.0,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M707.0,793.0 L738.5,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M954.5,793.0 L986.0,793.0" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<text x="0" y="928" font-size="14" font-weight="650" fill="#1f2328">What no check can prove:</text>
+<text x="186" y="928" font-size="14" fill="#59636e">that a real employer does not intend to hire anyone now. Such signs are listed as facts and never decide the verdict.</text>
+</g></svg>

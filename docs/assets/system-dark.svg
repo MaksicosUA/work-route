@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1280" height="1206" rx="20" fill="#0d1117"/>
 <g transform="translate(40,0)">
 <text x="0" y="52" font-size="26" font-weight="700" fill="#e6edf3">How a search run reaches Work Route</text>
-<text x="0" y="80" font-size="15" fill="#9198a1">M1 → M15 is the happy path of the jobs task. Red: the run stops. Violet: limits and planned changes. One model, one task at a time.</text>
+<text x="0" y="80" font-size="15" fill="#9198a1">M1 → M15 is the happy path of the jobs task. Red: the run stops or a closed job leaves the lists. Violet: limits and plans.</text>
 <text x="0" y="146" font-size="13" font-weight="700" letter-spacing="1.2" fill="#9198a1">SCHEDULE AND CONTEXT</text>
 <g filter="url(#s)"><rect x="0.0" y="160" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="0.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
@@ -19,9 +19,9 @@
 <rect x="263.5" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
 <text x="279.5" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">M2</text>
 <text x="305.5" y="192" font-size="17" font-weight="650" fill="#e6edf3">Due tasks</text>
-<text x="263.5" y="224" font-size="14" fill="#9198a1">Cron slot per task; a slot</text>
-<text x="263.5" y="244" font-size="14" fill="#9198a1">missed while the PC was off</text>
-<text x="263.5" y="264" font-size="14" fill="#9198a1">is caught up.</text>
+<text x="263.5" y="224" font-size="14" fill="#9198a1">A missed slot is caught up;</text>
+<text x="263.5" y="244" font-size="14" fill="#9198a1">a task waits until search</text>
+<text x="263.5" y="264" font-size="14" fill="#9198a1">and model answer.</text>
 <g filter="url(#s)"><rect x="495.0" y="160" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="495.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
 <rect x="511.0" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
@@ -35,8 +35,8 @@
 <rect x="758.5" y="174" width="32" height="24" rx="12" fill="#2f81f722"/>
 <text x="774.5" y="191" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">M4</text>
 <text x="800.5" y="192" font-size="17" font-weight="650" fill="#e6edf3">Context</text>
-<text x="758.5" y="224" font-size="14" fill="#9198a1">Prompt, skills profile and</text>
-<text x="758.5" y="244" font-size="14" fill="#9198a1">notes from the Vault, cards</text>
+<text x="758.5" y="224" font-size="14" fill="#9198a1">Prompt, user profile, notes</text>
+<text x="758.5" y="244" font-size="14" fill="#9198a1">from the Vault, cards</text>
 <text x="758.5" y="264" font-size="14" fill="#9198a1">already found.</text>
 <g filter="url(#s)"><rect x="990.0" y="160" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="990.0" y="174" width="4" height="110" rx="2" fill="#2f81f7"/>
@@ -129,18 +129,18 @@
 <rect x="495.0" y="758" width="4" height="110" rx="2" fill="#2f81f7"/>
 <rect x="511.0" y="758" width="41" height="24" rx="12" fill="#2f81f722"/>
 <text x="531.5" y="775" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">M13</text>
-<text x="562.0" y="776" font-size="17" font-weight="650" fill="#e6edf3">Journal</text>
-<text x="511.0" y="808" font-size="14" fill="#9198a1">Run status, new cards and</text>
-<text x="511.0" y="828" font-size="14" fill="#9198a1">counters; n8n reads them</text>
-<text x="511.0" y="848" font-size="14" fill="#9198a1">over the API.</text>
+<text x="562.0" y="776" font-size="17" font-weight="650" fill="#e6edf3">Page check</text>
+<text x="511.0" y="808" font-size="14" fill="#9198a1">Within 10 min rules look at</text>
+<text x="511.0" y="828" font-size="14" fill="#9198a1">each page: open, closed or</text>
+<text x="511.0" y="848" font-size="14" fill="#9198a1">doubts.</text>
 <g filter="url(#s)"><rect x="742.5" y="744" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="742.5" y="758" width="4" height="110" rx="2" fill="#2f81f7"/>
 <rect x="758.5" y="758" width="41" height="24" rx="12" fill="#2f81f722"/>
 <text x="779.0" y="775" font-size="13" font-weight="700" text-anchor="middle" fill="#2f81f7">M14</text>
-<text x="809.5" y="776" font-size="17" font-weight="650" fill="#e6edf3">Refresh</text>
-<text x="758.5" y="808" font-size="14" fill="#9198a1">Work Route re-reads the</text>
-<text x="758.5" y="828" font-size="14" fill="#9198a1">database every 60 s and on</text>
-<text x="758.5" y="848" font-size="14" fill="#9198a1">focus.</text>
+<text x="809.5" y="776" font-size="17" font-weight="650" fill="#e6edf3">Work Route</text>
+<text x="758.5" y="808" font-size="14" fill="#9198a1">Re-reads the database every</text>
+<text x="758.5" y="828" font-size="14" fill="#9198a1">60 s; closed jobs go to the</text>
+<text x="758.5" y="848" font-size="14" fill="#9198a1">archive.</text>
 <g filter="url(#s)"><rect x="990.0" y="744" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="990.0" y="758" width="4" height="110" rx="2" fill="#2f81f7"/>
 <rect x="1006.0" y="758" width="41" height="24" rx="12" fill="#2f81f722"/>
@@ -153,6 +153,9 @@
 <path d="M459.5,813.0 L491.0,813.0" fill="none" stroke="#6e7681" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M707.0,813.0 L738.5,813.0" fill="none" stroke="#6e7681" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
 <path d="M954.5,813.0 L986.0,813.0" fill="none" stroke="#6e7681" stroke-width="2" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M600.0,884 L600.0,905" fill="none" stroke="#e5534b" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="527.2" y="908" width="145.6" height="30" rx="15" fill="#e5534b1f" stroke="#e5534b"/>
+<text x="600.0" y="928" font-size="13.5" font-weight="600" text-anchor="middle" fill="#e5534b">Closed: archived</text>
 <g filter="url(#s)"><rect x="247.5" y="968" width="210" height="138" rx="14" fill="#161b22" stroke="#30363d"/></g>
 <rect x="247.5" y="982" width="4" height="110" rx="2" fill="#2f81f7"/>
 <rect x="263.5" y="982" width="59" height="24" rx="12" fill="#2f81f722"/>
@@ -162,14 +165,14 @@
 <text x="263.5" y="1052" font-size="14" fill="#9198a1">the Vault, not to the app.</text>
 <path d="M352.5,884 L352.5,964" fill="none" stroke="#2f81f7" stroke-width="2" stroke-linejoin="round" marker-end="url(#ab)"/>
 <text x="362.5" y="912" font-size="13" fill="#2f81f7">sink: vault</text>
-<text x="515.0" y="990" font-size="14" font-weight="650" fill="#e6edf3">Planned (stage P):</text>
-<rect x="515.0" y="1006" width="110.80000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="570.4" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">profile.json</text>
-<rect x="633.8" y="1006" width="96.0" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="681.8" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">CV parsing</text>
-<rect x="737.8" y="1006" width="133.0" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
-<text x="804.3" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">search profiles</text>
-<text x="515.0" y="1064" font-size="14" fill="#9198a1">A PDF CV is parsed by the same local model in the same queue,</text>
-<text x="515.0" y="1086" font-size="14" fill="#9198a1">reviewed in the app and saved as profile.json; M4 then reads it instead of the Vault.</text>
-<text x="515.0" y="1108" font-size="14" fill="#9198a1">Search profiles add regions (Ukraine, Europe, worldwide) and formats, one per run.</text>
+<text x="515.0" y="990" font-size="14" font-weight="650" fill="#e6edf3">Planned:</text>
+<rect x="515.0" y="1006" width="125.60000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="577.8" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">employer check</text>
+<rect x="648.6" y="1006" width="88.60000000000001" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="692.9" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">CV import</text>
+<rect x="745.2" y="1006" width="140.4" height="30" rx="15" fill="#8957e51f" stroke="#8957e5"/>
+<text x="815.4000000000001" y="1026" font-size="13.5" font-weight="600" text-anchor="middle" fill="#8957e5">search by region</text>
+<text x="515.0" y="1064" font-size="14" fill="#9198a1">Employer check: the model looks for the company and for the job on its own site.</text>
+<text x="515.0" y="1086" font-size="14" fill="#9198a1">CV import: a PDF is read by the same local model and reviewed in the app.</text>
+<text x="515.0" y="1108" font-size="14" fill="#9198a1">Search by region: one region and work format per run.</text>
 </g></svg>

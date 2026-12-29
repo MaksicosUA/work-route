@@ -33,7 +33,7 @@ Interface language, zoom and the language level that is enough for work are kept
 | Country | A hiring region without your country is a barrier. “Worldwide” always fits, “EU” fits the member states |
 | Roles, experience, position levels, minimum pay | Kept in the profile, not part of the percentage |
 
-What the search agent looks for is still set by its own prompt and notes; reading this profile is its next planned step.
+The search agent reads the same profile: roles, levels, languages, formats and pay of a search come from it.
 
 The assessment is based on keywords, not on an LLM. It does not confirm qualifications or that a posting is genuine; whether the page is still open is a separate [posting check](docs/vacancy-check/README.md), done by rules as well. The app does not download linked pages: paste the description into the card and fill in the conditions yourself. Unknown fields are shown as “not specified”. The app uses no paid AI APIs.
 
@@ -45,7 +45,7 @@ Work Route is one part of a personal job search system. Each part lives in its o
 |---|---|---|
 | Work Route | this one | Interface and database of job and project cards. Statuses, assessment and applications are managed here. |
 | Agent Feeds | [`agent-runner`](https://github.com/MaksicosUA/agent-runner) | Engine for scheduled agent tasks. Searches the web through SeekRelay with a local language model, selects and formats the results. |
-| Knowledge Vault + `knowledge-service` | `PK-AMS` | Markdown notes. The agent reads the skills profile and the resume from it and writes the technology radar into it. |
+| Knowledge Vault + `knowledge-service` | `PK-AMS` | Markdown notes. The agent writes the technology radar and dictated ideas into it. |
 | Scheduler (n8n) | separate server | Sends the runner a tick every 15 minutes. The runner decides which task is due and starts it. |
 
 Both Work Route and the runner use one user profile file, `profile.json` (role, skills, languages, location, formats). Its contract is in [docs/profile/README.md](docs/profile/README.md).
@@ -54,21 +54,40 @@ Both Work Route and the runner use one user profile file, `profile.json` (role, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/system-dark.svg">
-  <img alt="Flow of one search run: n8n ticks the runner every 15 minutes, due tasks are queued and run one at a time, context comes from the Vault, the local Qwen model calls web search through SeekRelay and SearXNG in a loop within a budget, the answer is checked, new cards are deduplicated and inserted into the Work Route database, the run is journaled and the app re-reads the database; contacts in the profile or an answer broken twice stop the run; tech-radar writes Vault notes instead." src="docs/assets/system-light.svg">
+  <img alt="Flow of one search run: n8n ticks the runner every 15 minutes, due tasks wait for the search service and the model and run one at a time, context comes from the user profile and the Vault, the local model calls web search in a loop within a budget, the answer is checked, new cards are deduplicated and inserted into the Work Route database, the page of each card is checked by rules, closed jobs go to the archive and you decide about the rest; contacts in the profile or an answer broken twice stop the run; tech-radar writes Vault notes instead." src="docs/assets/system-light.svg">
 </picture>
 
 The runner works on one task at a time, so the single local model is never shared. Inside a run the model and the search tools take turns until the model answers or the budget runs out; only checked, new cards reach the database, and the app picks them up within a minute.
 
+### Is this job real?
+
+Two different questions, answered in two stages:
+
+| Question | Answered today? | How |
+|---|---|---|
+| Is the posting still open? | **Yes**, since 1.7.0 | Rules read the page: it is gone, its date has passed, or it says the job is closed. Closed jobs go to the archive |
+| Does the text ask for a fee, forwarding money or reshipping parcels? | **Yes**, since 1.7.0 | The sentence is quoted and the card gets the label “Doubts” |
+| Does the employer exist, and is the job on its own site? | **Planned** | The local model collects facts from the web, code checks every quote and decides |
+| Does a real employer intend to hire now? | **No check can prove this** | Signs such as age and repeats are shown as facts |
+
+“Page is open” therefore does not mean that the job is real. The rules, their sources and the data that is kept are described in [docs/vacancy-check](docs/vacancy-check/README.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/posting-check-dark.svg">
+  <img alt="How a saved job posting is checked. Today, by rules: the page of a saved card is opened, it must be the right page, then it is tested for being closed and for warning signs; a refusing site or another page means could not check, a closed job goes to the archive, warning signs give doubts with a quote; the result is kept and shown, and you decide. Planned: the local model looks for the employer, the job on the employer's own site and complaints, code keeps only quoted facts and decides." src="docs/assets/posting-check-light.svg">
+</picture>
+
 1. The n8n server sends the runner a tick. The runner checks the task schedule; the `jobs` task runs on weekdays. If the computer was off at the scheduled time, the runner catches up on the first tick after it is back on.
-2. The `jobs` task reads the skills profile and the resume from the Vault and builds new search queries from them on every run. When the resume changes, the search changes too. Personal data never goes into search queries.
-3. The agent searches job markets in priority order, opens individual job pages and keeps the suitable ones (level, remote format, pay, language).
+2. The `jobs` task reads the user profile of the app and builds new search queries from it on every run. When the profile changes, the search changes too. Personal data never goes into search queries.
+3. The agent searches job markets in priority order, opens some of the job pages within its budget and keeps the suitable ones (level, work format, pay, language).
 4. The runner checks every card against this app's rules, with the same limits as `validate` in `src-tauri/src/db.rs`, and writes it straight into the app database:
    - `id` = `af-` + the first 32 hex digits of the SHA-256 of the job link, so the same job is never added twice;
    - rows are added with `INSERT OR IGNORE`, so cards you have already edited are never overwritten;
    - a new card gets the status “New”; the runner leaves “Next step”, “Next step date” and “Manual verdict override” empty, they are yours;
    - unknown conditions are stored as “not specified”, risks (for example a missing salary) go to “Risks”;
    - “Notes” hold why the job fits, matching and missing skills, the sources and a last line `Agent Feeds · date · run id`.
-5. The open app picks up the new cards within a minute, or at once with **Refresh**.
+5. Within ten minutes the runner opens the page of every new card and marks it by rules (see [Is this job real?](#is-this-job-real)).
+6. The open app picks up new cards and marks within a minute, or at once with **Refresh**.
 
 The runner never changes the database schema and never updates or deletes cards. With `workroute.check_postings: true` in its `runner.yaml` it also answers the posting checks: it writes the tables `checks` and `posting_texts` and removes answered rows of `check_requests`. The schema and all edits belong to the app. The runner takes the database path from its `runner.yaml` (key `workroute.db`).
 
