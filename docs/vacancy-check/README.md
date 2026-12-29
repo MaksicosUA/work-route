@@ -1,8 +1,8 @@
 # Posting check: is this job still real?
 
-**Status: stage 1 is specified and agreed on 29 December 2026; nothing is built yet.**
+**Status: stage 1 is specified and agreed on 29 December 2026. The rules exist in agent-runner as a trial command that writes nothing; the app part is not built yet.**
 
-Saved postings go stale and some were never real. This check puts a label with reasons on a card. It never deletes a card, never changes its status and never contacts an employer.
+Saved postings go stale and some were never real. This check puts a label with reasons on a card and moves closed ones to an archive. It never deletes a card, never changes its status and never contacts an employer.
 
 ## What can be known, and what cannot
 
@@ -13,7 +13,7 @@ Saved postings go stale and some were never real. This check puts a label with r
 | The employer exists and lists this job on its own site | Often | 2 |
 | A “ghost job”: a real employer with no intention to hire now | **No.** Only the employer knows. Signs can be listed, a verdict cannot be proven | 2, as signs only |
 
-A trial on 39 saved postings (one request per link) showed why stage 1 comes first: 5 were already closed, 17 pages carried machine-readable job data, 11 pages refused an automatic request.
+A trial on 39 saved postings showed why stage 1 comes first: 6 were already closed, 18 were open, 15 could not be checked (9 refusals, 2 forbidden by `robots.txt`, 3 links to a list of jobs instead of a job, 1 without a link). Every `closed` was confirmed by reading the page.
 
 ## What the rules rest on
 
@@ -38,7 +38,7 @@ No language model takes part. The same page always gives the same answer.
 | `open` | Page is open | The page answered and nothing says it is closed. It does **not** mean the job is genuine |
 | `closed` | Closed | At least one rule C1–C3 |
 | `doubtful` | Doubts | The page is open and at least one rule D1–D3 |
-| `unknown` | Could not check | No link, the site refused, a timeout, a login page, an unreadable page |
+| `unknown` | Could not check | No link, the site refused, a timeout, a login page, an unreadable page, or a page about something else, such as a list of jobs |
 
 “Confirmed” is deliberately missing: one page cannot confirm an employer. It arrives with stage 2. A site that refuses automatic requests gives `unknown`, never a doubt.
 
@@ -53,11 +53,13 @@ No language model takes part. The same page always gives the same answer.
 | D2 | The candidate forwards money, cheques or gift cards | [2] |
 | D3 | The work is receiving and reshipping parcels | [2] |
 
+C3 does not apply when the page carries `JobPosting` data with a `validThrough` in the future: the words may belong to another job on the page. A page without such data must name the job in its title or main heading, otherwise the verdict is `unknown`.
+
 A phrase rule stores the sentence it matched, so the user can judge it. Negations (“no fee”, “we never ask for payment”) are part of the tests.
 
 ### Facts, shown without a verdict
 
-- date of publication and age in days, and `validThrough`;
+- date of publication, its age in days (counted by the app) and `validThrough`;
 - the date moved forward since the last check: the posting was renewed;
 - the same company and title on another card: a possible repeat;
 - the employer on the page differs from the card, or is hidden;
@@ -65,8 +67,8 @@ A phrase rule stores the sentence it matched, so the user can judge it. Negation
 
 ### When it runs
 
-1. **New cards:** right after the search run that found them.
-2. **Open cards:** once a day for the statuses before an application (`Новые`, `Подходит`, `Нужно проверить`, `Нужно подать заявку`), at most 40 cards per day, the longest unchecked first.
+1. **New cards:** within ten minutes after the search run that found them.
+2. **Open cards:** once a day for the statuses before an application (`Новые`, `Подходит`, `Нужно проверить`, `Нужно подать заявку`), at most 40 cards at a time, the longest unchecked first. A page that refused or is about something else is asked again after a week, an archived card only on request.
 3. **On request:** the **Check** button for one card or for the selected ones. The answer appears within seconds while the runner is on, because the model and its queue are not involved.
 
 ### Who does what
@@ -89,8 +91,12 @@ New tables, created by the app. The runner refuses to check if they are missing.
 | Table | Columns | Written by |
 |---|---|---|
 | `check_requests` | `position_id` (key), `requested_at` | the app adds, the runner removes |
-| `checks` | `id`, `position_id`, `checked_at`, `data` | the runner adds; older rows stay as history |
-| `status_log` | `id`, `position_id`, `status`, `changed_at` | the app, on every status change |
+| `checks` | `id`, `position_id`, `first_at`, `checked_at`, `data` | the runner. The same result again only moves `checked_at`, so the rows are the history of changes |
+| `posting_texts` | `position_id` + `url` (key), `saved_at`, `text` | the runner, once per link |
+| `kept` | `position_id` (key) | the app, when the user returns a card from the archive |
+| `status_log` | `id`, `position_id`, `previous`, `status`, `changed_at` | the app, on every status change |
+
+Deleting a card in the app deletes its rows in all of them.
 
 `data` of a check:
 
@@ -101,12 +107,12 @@ New tables, created by the app. The runner refuses to check if they are missing.
   "verdict": "closed",
   "http": 200,
   "reasons": [{"code": "C3", "quote": "This job is no longer active", "url": "https://jobs.example.org/42"}],
-  "facts": {"posted": "2026-12-15", "valid_through": null, "age_days": 14, "employer": "Example Ltd", "renewed": false}
+  "facts": {"posted": "2026-12-15", "valid_through": null, "employer": "Example Ltd"}
 }
 ```
 
 - A check belongs to a link: after the user changes the link, the old result is shown as outdated.
-- Page text is not stored, only quotes of up to 200 characters.
+- The text of the posting (up to 20 KB, no markup) is stored once per link, from the first check that found the page open. Quotes have up to 200 characters.
 - Page text is untrusted: it is shown as plain text and never as HTML.
 - `status_log` prepares stage 3. Outcomes cannot be collected afterwards, so recording starts now. It stays in the local database.
 
@@ -120,7 +126,8 @@ New tables, created by the app. The runner refuses to check if they are missing.
 
 ### In the interface
 
-- A small label on the card and a filter **Hide closed**, off by default.
+- A small label on the card.
+- **Archive:** a closed card leaves the lists of the statuses before an application and is shown in a list of its own. Its status, notes and checks stay as they were. **Return** brings it back and keeps it there. Cards after an application are never archived.
 - In the open card: the verdict, the reasons with quotes and links, the facts, the time of the check.
 - All texts in both interface languages. The words are neutral: “the page says the job is closed”, never “the company lies”.
 
@@ -130,7 +137,7 @@ New tables, created by the app. The runner refuses to check if they are missing.
 - the closed postings of the trial are found again and no open one is called closed: every `closed` is checked by hand;
 - a refused site gives `unknown`;
 - private addresses are not opened, including through a redirect;
-- cards and statuses are byte for byte the same before and after a check;
+- cards and statuses are byte for byte the same before and after a check, also for archived cards;
 - the app opens an older database and keeps every card.
 
 ## Later stages
@@ -144,8 +151,9 @@ New tables, created by the app. The runner refuses to check if they are missing.
 29 December 2026:
 
 1. Checks run for new cards, once a day for cards before an application, and on request.
-2. A closed card stays in its list with a label; the filter **Hide closed** hides it.
+2. A closed card is archived automatically and never deleted. Archived cards with their checks are the start of our own data set.
 3. Status changes are recorded from stage 1 on, in the local database only.
+4. The text of a posting is kept from its first successful check, in the local database only: a closed page often no longer has it, and a data set is of no use without it.
 
 ## Sources
 
