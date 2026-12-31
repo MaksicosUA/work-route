@@ -22,7 +22,14 @@ export const statuses = [
   "Созвон",
   "Отказ",
   "Оплачиваемая работа",
+  "Не подходит",
+  "Мусор",
 ];
+// Sorted out by the user: a real job that does not suit, or something that is
+// not a job at all. Such cards are kept, so that a search does not add them
+// again, but they do not count as work in progress.
+export const dismissed = ["Не подходит", "Мусор"];
+export const isDismissed = (p: P) => dismissed.includes(p.status);
 // The same card in another stage, or null when there is nothing to change.
 export const movedTo = (p: P, status: string): P | null =>
   statuses.includes(status) && p.status !== status ? { ...p, status } : null;

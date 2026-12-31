@@ -31,6 +31,7 @@ import {
   movedTo,
   isDrag,
   edgeScroll,
+  isDismissed,
   parseZoom,
   nextZoom,
   parsePrefs,
@@ -269,7 +270,10 @@ export default function App() {
   const review = (p: P) => assess(p, active, prefs, lang);
   const archived = (p: P) => !demo && isArchived(p, checks);
   const live = data.filter((p) => !archived(p));
-  const shown = (view === ARCHIVE ? data.filter(archived) : live).filter(
+  const open = live.filter((p) => !isDismissed(p));
+  const shown = (
+    view === ARCHIVE ? data.filter(archived) : view === ALL ? open : live
+  ).filter(
     (p) =>
       (view === ALL || view === ARCHIVE || p.status === view) &&
       (!query ||
@@ -511,6 +515,36 @@ export default function App() {
       </div>
     );
   };
+  // One click sorts a card out; the message after it has an Undo button.
+  const sortButtons = (p: P) => {
+    if (demo) return null;
+    const actions: [string, Key, Key][] = isDismissed(p)
+      ? [["Новые", "sortBack", "sortBackHint"]]
+      : beforeApplication.includes(p.status)
+        ? [
+            ["Не подходит", "sortUnfit", "sortUnfitHint"],
+            ["Мусор", "sortJunk", "sortJunkHint"],
+          ]
+        : [];
+    if (!actions.length) return null;
+    return (
+      <div className="sortrow">
+        {actions.map(([status, label, hint]) => (
+          <button
+            key={status}
+            title={t(hint)}
+            disabled={busy}
+            onClick={async () => {
+              await moveTo(p.id, status);
+              setDetail(null);
+            }}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+    );
+  };
   const checkedAt = (value: string) => {
     const at = new Date(value);
     if (Number.isNaN(at.getTime())) return null;
@@ -665,12 +699,16 @@ export default function App() {
               onClick={() => setView(s)}
             >
               <span className={"navicon c" + i}>
-                {["▦", "○", "✓", "◈", "↗", "◷", "◇", "◉", "×", "▣"][i]}
+                {
+                  ["▦", "○", "✓", "◈", "↗", "◷", "◇", "◉", "×", "▣", "⊘", "⊗"][
+                    i
+                  ]
+                }
               </span>
               {s === ALL ? t("allPositions") : lv(s)}
               <em>
                 {s === ALL
-                  ? live.length
+                  ? open.length
                   : live.filter((p) => p.status === s).length}
               </em>
             </button>
@@ -810,7 +848,7 @@ export default function App() {
             [
               [
                 t("statInWork"),
-                live.filter(
+                open.filter(
                   (p) => !["Отказ", "Оплачиваемая работа"].includes(p.status),
                 ).length,
                 t("statInWorkSub"),
@@ -896,7 +934,11 @@ export default function App() {
                   ? t("demoNote")
                   : view === ARCHIVE
                     ? t("archiveNote")
-                    : t("listNote")}
+                    : view === "Не подходит"
+                      ? t("unfitNote")
+                      : view === "Мусор"
+                        ? t("junkNote")
+                        : t("listNote")}
               </p>
             </div>
             <button
@@ -1043,6 +1085,7 @@ export default function App() {
                       <p>{p.next || a.next}</p>
                     </div>
                   </div>
+                  {sortButtons(p)}
                   <div className="cardfooter">
                     <span>{lv(p.published)}</span>
                     <button onClick={() => setDetail(p)}>
@@ -1266,6 +1309,7 @@ export default function App() {
                   </div>
                 </div>
                 <small className="hint">{t("ruleNote")}</small>
+                {sortButtons(detail)}
                 {!demo && checkDetails(detail)}
                 {!demo && employerDetails(detail)}
                 <h3>{t("whyFits")}</h3>

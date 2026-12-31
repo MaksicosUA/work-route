@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   assess,
+  dismissed,
   edgeScroll,
+  isDismissed,
   isDrag,
   movedTo,
   nextZoom,
@@ -264,6 +266,20 @@ test("a card moves to another stage and keeps everything else", () => {
   assert.equal(movedTo(card, "all"), null, "not a stage");
   const odd = { ...card, status: "старий етап" };
   assert.equal(movedTo(odd, statuses[0])?.status, "Новые");
+});
+test("a card that was sorted out is a stage of its own", () => {
+  const card = { id: "1", title: "Python", status: "Новые" };
+  assert.deepEqual(
+    statuses.filter((s) => isDismissed({ ...card, status: s })),
+    ["Не подходит", "Мусор"],
+  );
+  for (const status of dismissed) {
+    const out = movedTo(card, status);
+    assert.deepEqual(out, { ...card, status });
+    assert.deepEqual(out && movedTo(out, "Новые"), card, "and back again");
+    assert.notEqual(lv("en", status), status);
+    assert.notEqual(lv("uk", status), status);
+  }
 });
 test("a trembling hand is a click, not a drag", () => {
   assert.equal(isDrag(4, -4), false);

@@ -1606,6 +1606,19 @@ input[type="checkbox"] {
   gap: 8px 20px;
   font-size: 13px;
 }
+.sortrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sortrow button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #9db4c2;
+  font-size: 11px;
+  padding: 5px 10px;
+}
 .checkrow label {
   display: flex;
   align-items: center;

@@ -7,7 +7,8 @@ The app does not search the web itself. It is the interface and the card databas
 ## Features
 
 - Card fields: source link, company, role, publication date, type, work format, country, working language, spoken English, requirements, salary or budget, status, next step and its date, risks, notes and a manual verdict override.
-- Nine status views, search, and a job/project filter.
+- Eleven status views, search, and a job/project filter.
+- Sort a card out with one click: **Not for me** (a real job that does not suit) or **Junk** (not a job: a résumé, a list, an advert). It leaves “All positions” but stays in its own list, so a search does not add it again.
 - Move a card to another status by dragging it to the list on the left, or with the status menu on the card. The message after a move has an **Undo** button.
 - Rule-based assessment with an explanation: skills, barriers, unknown conditions, questions for the employer and the next step.
 - **Is the posting still open?** The **Check** button asks the companion runner to open the page of a card. The card gets a label: page is open, closed, doubts, could not check. The open card shows the reasons with quotes from the page. Cards before an application are also checked once a day.
@@ -107,7 +108,7 @@ Some card values are stored in their original Russian form: statuses (`Новы�
 The package is built for Ubuntu 24.04 LTS, x86_64 / amd64. After a build (see [Building from source](#building-from-source)) it is in `src-tauri/target/release/bundle/deb/`. From the repository root run:
 
 ```bash
-sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.8.1_amd64.deb"
+sudo apt install "./src-tauri/target/release/bundle/deb/Work Route_1.9.0_amd64.deb"
 ```
 
 A new version installs over the old one; the database and settings are kept. Then find “Work Route” (“Робочий маршрут” in a Ukrainian desktop) in the application menu or run `work-route` in a terminal. Apt may download WebKitGTK system libraries. After installation the app works with cards offline.
